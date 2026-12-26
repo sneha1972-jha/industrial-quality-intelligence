@@ -1,0 +1,39 @@
+# Secrets and local configuration (.env.example is the committed template)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+# Local data: images, datasets and model weights do not belong in Git
+/data/
+*.pt
+*.pth
+*.onnx
+*.safetensors

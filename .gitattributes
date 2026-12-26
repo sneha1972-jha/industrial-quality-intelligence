@@ -1,0 +1,2 @@
+# Store and check out text files with LF so formatting checks agree on Windows and Linux CI.
+* text=auto eol=lf

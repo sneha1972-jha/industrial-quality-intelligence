@@ -4,11 +4,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import AnyHttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import make_url
+from sqlalchemy.exc import ArgumentError
 
 # An absolute path, so settings load the same way from any working directory.
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+
+# There is no login yet, so the API and its database must stay on this computer.
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class Settings(BaseSettings):
@@ -19,11 +24,14 @@ class Settings(BaseSettings):
         env_file=REPOSITORY_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",  # the shared .env also contains frontend variables
+        hide_input_in_errors=True,  # otherwise an error could print the password
     )
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     cors_origins: list[str] = ["http://localhost:5173"]
+    database_url: SecretStr
+    image_storage_dir: Path = Path("data/images")
 
     @field_validator("cors_origins")
     @classmethod
@@ -39,6 +47,33 @@ class Settings(BaseSettings):
                     "with no path, trailing slash or default port"
                 )
         return origins
+
+    @field_validator("database_url")
+    @classmethod
+    def check_database_url(cls, value: SecretStr) -> SecretStr:
+        """Accept only the dedicated role on a local server. Never repeat the value in errors."""
+        try:
+            url = make_url(value.get_secret_value())
+        except (ArgumentError, ValueError):
+            raise ValueError("is not a valid database URL") from None
+        if url.drivername != "postgresql+psycopg":
+            raise ValueError("must start with postgresql+psycopg://")
+        # Options such as ?host= could silently replace the values checked below.
+        if url.query:
+            raise ValueError("must not contain options after '?'")
+        if url.host not in LOCAL_HOSTS:
+            raise ValueError("must point to a PostgreSQL server on this computer")
+        if not url.username or url.username == "postgres":
+            raise ValueError("must use the dedicated iqip_app role, not an administrator")
+        if not url.database:
+            raise ValueError("must include a database name")
+        return value
+
+    @field_validator("image_storage_dir")
+    @classmethod
+    def resolve_storage_dir(cls, path: Path) -> Path:
+        """Treat a relative path as relative to the repository, not the working directory."""
+        return (REPOSITORY_ROOT / path).resolve()
 
 
 @lru_cache

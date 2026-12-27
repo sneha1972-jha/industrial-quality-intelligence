@@ -20,7 +20,7 @@ Tools should be light, widely used and easy to understand.
 | `httpx2` for tests | Starlette's test client requires it and has deprecated `httpx`. |
 | Oxlint instead of ESLint | One small dependency covers TypeScript, React and accessibility checks. |
 | CORS instead of a development proxy | The two apps stay independent and behave alike in development and production. |
-| One root `.env` file | One place for local configuration. Both apps also run locally without it. |
+| One root `.env` file | One place for local configuration. The frontend also runs locally without it. |
 
 ## Consequences
 

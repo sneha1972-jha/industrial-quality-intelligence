@@ -1,14 +1,28 @@
 # Architecture overview
 
-## Current state (Phase 2)
+## Current state (Phase 3)
 
 ```text
-Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI
+Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ──► PostgreSQL (metadata)
+                                                                 └──► data/images/ (files)
 ```
 
-- The frontend asks the backend for `GET /health` and shows whether it is reachable.
-- There is no database, authentication, image upload or AI model yet.
+- The backend stores inspections and their original images. See the [API guide](../api.md) and the
+  [database guide](../database.md).
+- The frontend only shows whether the backend is reachable. Its inspection screens come in Phase 6.
+- Every inspection stays `pending`. There is no AI model, and no result is ever invented.
 - Without authentication, the platform must only run on a developer's own machine.
+
+### Backend structure
+
+| Folder in `backend/app/` | Responsibility |
+| --- | --- |
+| `api/` | Addresses, inputs and outputs |
+| `schemas/` | Format of requests and responses |
+| `services/` | Rules: image checks, creating and finding inspections |
+| `integrations/` | Image files |
+| `db/` | Tables, connections and sessions |
+| `core/` | Settings, logging, errors and request checks |
 
 ## Approved target
 

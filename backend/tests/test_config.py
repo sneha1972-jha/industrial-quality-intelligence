@@ -2,11 +2,18 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import REPOSITORY_ROOT, Settings
+from tests.database import UNREACHABLE_DATABASE_URL
+
+
+@pytest.fixture(autouse=True)
+def valid_database_url(clean_environment: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IQIP_DATABASE_URL", UNREACHABLE_DATABASE_URL.get_secret_value())
 
 
 def test_settings_are_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,3 +70,45 @@ def test_importing_the_app_does_not_read_settings() -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_database_url_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("IQIP_DATABASE_URL")
+
+    with pytest.raises(ValidationError, match="database_url"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("url", "reason"),
+    [
+        ("not a url s3cret", "not a valid database URL"),
+        ("postgresql+psycopg://iqip_app:s3cret@localhost:port/iqip", "not a valid database URL"),
+        ("sqlite:///s3cret.db", "must start with"),
+        ("postgresql://iqip_app:s3cret@localhost/iqip", "must start with"),
+        ("postgresql+psycopg://iqip_app:s3cret@db.example.com/iqip", "on this computer"),
+        ("postgresql+psycopg://iqip_app:s3cret@/iqip", "on this computer"),
+        ("postgresql+psycopg://iqip_app:s3cret@localhost/iqip?host=evil.test", "options"),
+        ("postgresql+psycopg://postgres:s3cret@localhost/iqip", "not an administrator"),
+        ("postgresql+psycopg://iqip_app:s3cret@localhost", "database name"),
+    ],
+)
+def test_unsafe_database_url_is_rejected_without_showing_it(
+    url: str, reason: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IQIP_DATABASE_URL", url)
+
+    with pytest.raises(ValidationError, match=reason) as caught:
+        Settings(_env_file=None)
+
+    assert "s3cret" not in str(caught.value)
+
+
+def test_password_is_hidden_when_settings_are_printed() -> None:
+    assert "hidden-pw" not in repr(Settings(_env_file=None))
+
+
+def test_relative_storage_folder_starts_at_the_repository(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(Path(REPOSITORY_ROOT.anchor))
+
+    assert Settings(_env_file=None).image_storage_dir == REPOSITORY_ROOT / "data" / "images"

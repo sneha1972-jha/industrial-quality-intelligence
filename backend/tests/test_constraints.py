@@ -18,17 +18,22 @@ def read_pinned_versions() -> dict[str, str]:
 def find_dependencies(package: str, extra: str = "") -> set[str]:
     """Collect every direct and indirect dependency needed on this platform."""
     found: set[str] = set()
+    visited: set[tuple[str, str]] = set()
     to_visit = [(package, extra)]
     while to_visit:
-        name, active_extra = to_visit.pop()
+        current = to_visit.pop()
+        if current in visited:
+            continue
+        visited.add(current)
+        name, active_extra = current
         for line in requires(name) or []:
             requirement = Requirement(line)
             if requirement.marker and not requirement.marker.evaluate({"extra": active_extra}):
                 continue
             dependency = canonicalize_name(requirement.name)
-            if dependency not in found:
-                found.add(dependency)
-                to_visit.append((dependency, ""))
+            found.add(dependency)
+            # "psycopg[binary]" needs the package itself and what its "binary" extra adds.
+            to_visit += [(dependency, wanted) for wanted in ("", *requirement.extras)]
     return found
 
 
@@ -37,5 +42,6 @@ def test_every_dependency_is_installed_at_its_pinned_version() -> None:
     installed = {name: version(name) for name in dependencies}
     pins = read_pinned_versions()
 
-    assert "starlette" in dependencies  # proves that indirect dependencies are found
+    # Prove that indirect and optional dependencies are found.
+    assert {"starlette", "psycopg-binary"} <= dependencies
     assert installed == {name: pins.get(name) for name in dependencies}

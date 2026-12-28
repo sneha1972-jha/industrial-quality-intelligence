@@ -1,0 +1,23 @@
+# Smoke test for a computer without a GPU. It checks the program and creates no useful model.
+name = "smoke"
+architecture = "fasterrcnn_resnet50_fpn"
+# Nothing is downloaded, and the model starts from random numbers.
+pretrained = false
+frozen_layers = []
+min_size = 128
+max_size = 256
+anchor_ratios = [0.5, 1.0, 2.0]
+epochs = 2
+patience = 6
+batch_size = 2
+workers = 0
+learning_rate = 0.005
+momentum = 0.9
+weight_decay = 0.0001
+warmup_steps = 2
+max_gradient_norm = 10.0
+# Classes in less than 15% of the training images are shown more often.
+repeat_threshold = 0.15
+mixed_precision = false
+seed = 2026
+limit_images = 4

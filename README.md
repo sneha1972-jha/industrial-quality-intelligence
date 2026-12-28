@@ -2,9 +2,10 @@
 
 AI-Powered Industrial Quality Inspection and Defect Detection Platform.
 
-**Current status: Phase 4, inspection management.** Inspectors can record inspections with an image,
-find them again and see an overview. Login and AI models are not implemented yet, so every
-inspection stays "Pending".
+**Current status: Phase 5, steel defect model.** Inspectors can record inspections with an image, find
+them again and see an overview. The training pipeline for the steel defect model is ready, but **the
+model has not been trained yet**, and the application does not use it. Every inspection therefore
+stays "Pending". Login is not implemented yet.
 
 IQIP is planned to cover steel surfaces, welds, metal castings and advanced radiographic inspection.
 
@@ -16,12 +17,15 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 | [Decision 0001](docs/decisions/0001-foundation-tooling.md) | Tooling |
 | [Decision 0002](docs/decisions/0002-inspection-storage.md) | Inspection data, image storage and security |
 | [Decision 0003](docs/decisions/0003-inspection-interface.md) | Inspection interface |
+| [Decision 0004](docs/decisions/0004-steel-defect-model.md) | Steel defect model |
+| [Steel defect model](ml/README.md) | Dataset, training in Google Colab, evaluation, model package |
 
 ## Project structure
 
 ```text
 backend/            FastAPI application, database migrations and tests
 frontend/           React application and tests
+ml/                 Steel defect model: data audit, training and evaluation
 data/               Uploaded images, created when needed and ignored by Git
 docs/               Guides, architecture and decision records
 .github/workflows/  Automated checks (CI)

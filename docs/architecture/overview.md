@@ -1,6 +1,6 @@
 # Architecture overview
 
-## Current state (Phase 4)
+## Current state (Phase 5)
 
 ```text
 Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ──► PostgreSQL (metadata)
@@ -11,7 +11,9 @@ Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ─�
   [database guide](../database.md).
 - The frontend shows a dashboard, the inspection list, a creation form and a page per inspection.
   It uses only the documented API and shows no number that the backend did not count.
-- Every inspection stays `pending`. There is no AI model, and no result is ever invented.
+- Every inspection stays `pending`, and no result is ever invented.
+- The [`ml/` folder](../../ml/README.md) contains the training pipeline for the steel defect model. It
+  is separate: the backend and frontend do not use it. The model has not been trained yet.
 - Without authentication, the platform must only run on a developer's own machine.
 
 ### Backend structure
@@ -65,7 +67,7 @@ Rules that keep the parts independent:
 | 2 | Foundation: backend, frontend, tests and CI |
 | 3 | Inspection backend: database, uploads and image storage |
 | 4 | Inspection interface: dashboard, list, creation and detail pages |
-| 5 | Steel defect model: dataset checks, training and evaluation |
+| 5 | Steel defect model: dataset checks, training and evaluation. **Pipeline done, GPU training open** |
 | 6 | Inference service, backend integration, defect overlay and review |
 | 7 | Hardening: login, roles, audit trail, Docker and monitoring |
 | 8 | Weld and casting models |

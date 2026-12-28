@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iqip-steel-defects"
+version = "0.1.0"
+description = "Trains and evaluates the IQIP steel surface defect detector"
+requires-python = ">=3.13,<3.14"
+# PyTorch 2.14 and TorchVision 0.29 belong together. Always change both versions.
+dependencies = [
+    "matplotlib==3.10.0",
+    "numpy==2.4.6",
+    "pillow==13.0.0",
+    "pycocotools==2.0.11",
+    "torch==2.14.0",
+    "torchvision==0.29.0",
+]
+
+[project.optional-dependencies]
+dev = ["mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.setuptools.packages.find]
+include = ["steel_defects*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# Matplotlib still uses old names of this package. That is harmless.
+filterwarnings = ["ignore::pyparsing.warnings.PyparsingDeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# E/W: style, F: likely bugs, I: import order, B: common pitfalls, UP: modern syntax
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+# A plain "dict" is enough where JSON data has no fixed shape.
+disallow_any_generics = false
+files = ["steel_defects", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["pycocotools.*", "torchvision.*"]
+ignore_missing_imports = true

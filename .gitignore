@@ -37,3 +37,8 @@ Thumbs.db
 *.pth
 *.onnx
 *.safetensors
+
+# Machine learning: downloaded datasets, checkpoints and generated results
+/ml/data/
+/ml/runs/
+*.ckpt

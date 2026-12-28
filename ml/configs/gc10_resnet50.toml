@@ -1,0 +1,23 @@
+# Main training: Faster R-CNN with ResNet-50, for a GPU with about 15 GB (Google Colab T4).
+name = "gc10-resnet50-1333"
+architecture = "fasterrcnn_resnet50_fpn"
+pretrained = true
+# The first layers find edges and simple textures. They stay as trained on COCO.
+frozen_layers = ["conv1", "bn1", "layer1"]
+min_size = 800
+max_size = 1333
+# Weld lines are very long and thin. The audit report shows the effect of these shapes.
+anchor_ratios = [0.04, 0.2, 0.5, 1.0, 2.0, 5.0]
+epochs = 24
+patience = 6
+batch_size = 4
+workers = 2
+learning_rate = 0.005
+momentum = 0.9
+weight_decay = 0.0001
+warmup_steps = 500
+max_gradient_norm = 10.0
+# Classes in less than 15% of the training images are shown more often.
+repeat_threshold = 0.15
+mixed_precision = true
+seed = 2026

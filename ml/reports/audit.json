@@ -1,0 +1,293 @@
+{
+ "dataset_revision": "f02fd37e11b3989e313638e2a8bb49571688b34b",
+ "images": 2294,
+ "annotations": 3564,
+ "image_sizes": {
+  "2048x1000": 2294
+ },
+ "colour_modes": {
+  "RGB": 2294
+ },
+ "brightness": {
+  "p0": 19.61,
+  "p5": 40.47,
+  "p25": 68.94,
+  "p50": 89.2,
+  "p75": 103.37,
+  "p95": 120.18,
+  "p100": 164.87
+ },
+ "unreadable_images": 0,
+ "unannotated_images": [
+  "train/img_02_4406772100_00175_jpg.rf.4c75e7bf704a3529367f44e6eefec6e6.jpg",
+  "train/img_06_3402617700_00988_jpg.rf.9b816d25b5ba976e0cac0a3a38e29455.jpg"
+ ],
+ "coils": 467,
+ "groups": 463,
+ "largest_group": 202,
+ "exact_duplicates": [],
+ "near_duplicate_pairs": 5,
+ "near_duplicate_pairs_in_different_coils": 4,
+ "near_duplicates_with_different_classes": [
+  [
+   "test/img_01_425392100_00018_jpg.rf.87379fbdb4c766160ae1377fe8f8616c.jpg",
+   "train/img_01_425503100_00018_jpg.rf.261a2fea51de8593c0ff3e72620549a5.jpg"
+  ],
+  [
+   "train/img_04_4402831800_01217_jpg.rf.9df289ffa5324be345000e1dec0aa56c.jpg",
+   "train/img_08_4401438800_01040_jpg.rf.c7580dec0e8bfb5e07a903b177c25bd8.jpg"
+  ],
+  [
+   "train/img_08_425502600_00053_jpg.rf.8e3eac3ef6215dfa8e8bdef67ef5ac8e.jpg",
+   "train/img_08_425503800_00053_jpg.rf.7b45c657931762364499ad9cdd5ddcdd.jpg"
+  ]
+ ],
+ "publisher_split": {
+  "test_images": 229,
+  "same_coil_in_train": 208
+ },
+ "classes": {
+  "1": {
+   "name": "10_yaozhed",
+   "english": "Waist folding",
+   "images": 141,
+   "boxes": 144,
+   "boxes_per_split": {
+    "train": 101,
+    "val": 22,
+    "test": 21
+   },
+   "images_per_split": {
+    "train": 98,
+    "val": 22,
+    "test": 21
+   }
+  },
+  "2": {
+   "name": "1_chongkong",
+   "english": "Punching hole",
+   "images": 329,
+   "boxes": 329,
+   "boxes_per_split": {
+    "train": 230,
+    "val": 49,
+    "test": 50
+   },
+   "images_per_split": {
+    "train": 230,
+    "val": 49,
+    "test": 50
+   }
+  },
+  "3": {
+   "name": "2_hanfeng",
+   "english": "Weld line",
+   "images": 512,
+   "boxes": 513,
+   "boxes_per_split": {
+    "train": 361,
+    "val": 75,
+    "test": 77
+   },
+   "images_per_split": {
+    "train": 360,
+    "val": 75,
+    "test": 77
+   }
+  },
+  "4": {
+   "name": "3_yueyawan",
+   "english": "Crescent gap",
+   "images": 264,
+   "boxes": 265,
+   "boxes_per_split": {
+    "train": 185,
+    "val": 40,
+    "test": 40
+   },
+   "images_per_split": {
+    "train": 184,
+    "val": 40,
+    "test": 40
+   }
+  },
+  "5": {
+   "name": "4_shuiban",
+   "english": "Water spot",
+   "images": 310,
+   "boxes": 354,
+   "boxes_per_split": {
+    "train": 240,
+    "val": 53,
+    "test": 61
+   },
+   "images_per_split": {
+    "train": 217,
+    "val": 46,
+    "test": 47
+   }
+  },
+  "6": {
+   "name": "5_youban",
+   "english": "Oil spot",
+   "images": 250,
+   "boxes": 569,
+   "boxes_per_split": {
+    "train": 446,
+    "val": 62,
+    "test": 61
+   },
+   "images_per_split": {
+    "train": 174,
+    "val": 38,
+    "test": 38
+   }
+  },
+  "7": {
+   "name": "6_siban",
+   "english": "Silk spot",
+   "images": 734,
+   "boxes": 884,
+   "boxes_per_split": {
+    "train": 619,
+    "val": 135,
+    "test": 130
+   },
+   "images_per_split": {
+    "train": 475,
+    "val": 135,
+    "test": 124
+   }
+  },
+  "8": {
+   "name": "7_yiwu",
+   "english": "Inclusion",
+   "images": 201,
+   "boxes": 347,
+   "boxes_per_split": {
+    "train": 261,
+    "val": 45,
+    "test": 41
+   },
+   "images_per_split": {
+    "train": 141,
+    "val": 30,
+    "test": 30
+   }
+  },
+  "9": {
+   "name": "8_yahen",
+   "english": "Rolled pit",
+   "images": 46,
+   "boxes": 85,
+   "boxes_per_split": {
+    "train": 66,
+    "val": 11,
+    "test": 8
+   },
+   "images_per_split": {
+    "train": 32,
+    "val": 7,
+    "test": 7
+   }
+  },
+  "10": {
+   "name": "9_zhehen",
+   "english": "Crease",
+   "images": 53,
+   "boxes": 74,
+   "boxes_per_split": {
+    "train": 52,
+    "val": 8,
+    "test": 14
+   },
+   "images_per_split": {
+    "train": 37,
+    "val": 8,
+    "test": 8
+   }
+  }
+ },
+ "imbalance": 11.9,
+ "box_short_side_px": {
+  "p0": 14.0,
+  "p5": 41.0,
+  "p25": 68.0,
+  "p50": 127.5,
+  "p75": 285.0,
+  "p95": 672.0,
+  "p100": 975.0
+ },
+ "box_aspect_ratio": {
+  "p0": 1.0,
+  "p5": 1.05,
+  "p25": 1.3,
+  "p50": 1.74,
+  "p75": 2.88,
+  "p95": 26.81,
+  "p100": 67.53
+ },
+ "short_side_under_16_px": {
+  "1024": 47,
+  "1333": 10,
+  "2048": 1
+ },
+ "anchor_fit": {
+  "TorchVision default": {
+   "1": 0.6167576142734567,
+   "2": 0.7026053815016994,
+   "3": 0.2090547905456576,
+   "4": 0.7067221763856782,
+   "5": 0.692278542678959,
+   "6": 0.6840533453539985,
+   "7": 0.6824366327878699,
+   "8": 0.6572607070880335,
+   "9": 0.671981620866327,
+   "10": 0.4859385266456294
+  },
+  "Used for training": {
+   "1": 0.6279739189025582,
+   "2": 0.7058843327005709,
+   "3": 0.7236581283274237,
+   "4": 0.7206938409479169,
+   "5": 0.7144093152252745,
+   "6": 0.7013371251071602,
+   "7": 0.6968976548926021,
+   "8": 0.6740076502336279,
+   "9": 0.7001658088084405,
+   "10": 0.6290209942517394
+  }
+ },
+ "suspicious": [
+  {
+   "kind": "same defect marked twice",
+   "image": "train/img_01_425006200_00448_jpg.rf.570ceeb5585f18ef86f6c6a1a4175c63.jpg",
+   "items": [
+    "train:2421",
+    "train:2422"
+   ]
+  }
+ ],
+ "excluded_images": [
+  {
+   "item": "train/img_02_4406772100_00175_jpg.rf.4c75e7bf704a3529367f44e6eefec6e6.jpg",
+   "reason": "no usable annotation, and the source does not say that it is defect-free"
+  },
+  {
+   "item": "train/img_06_3402617700_00988_jpg.rf.9b816d25b5ba976e0cac0a3a38e29455.jpg",
+   "reason": "no usable annotation, and the source does not say that it is defect-free"
+  }
+ ],
+ "excluded_annotations": [],
+ "clipped_annotations": [],
+ "splits": {
+  "train": 1551,
+  "val": 378,
+  "test": 363
+ },
+ "coils_per_split": {
+  "train": 349,
+  "val": 59,
+  "test": 59
+ }
+}

@@ -6,6 +6,8 @@
   },
   "rules": {
     "react/rules-of-hooks": "error",
+    // Scrollable table regions need focus, so that the keyboard can scroll them.
+    "jsx-a11y/no-noninteractive-tabindex": ["error", { "roles": ["tabpanel", "region"] }],
     // It suggests <output> for role="status", but <output> cannot contain paragraphs.
     "jsx-a11y/prefer-tag-over-role": "off"
   }

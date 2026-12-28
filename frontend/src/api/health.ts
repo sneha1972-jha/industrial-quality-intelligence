@@ -1,6 +1,8 @@
-import { apiBaseUrl } from '../config'
+import { getJson, isRecord } from './client'
 
-const REQUEST_TIMEOUT_MS = 5000
+const HEALTH_TIMEOUT_MS = 5000
+// The backend itself waits up to 5 seconds for each address of the database server.
+const READINESS_TIMEOUT_MS = 15_000
 
 export interface Health {
   status: 'ok'
@@ -8,30 +10,30 @@ export interface Health {
   version: string
 }
 
-/** TypeScript types vanish at runtime, so check what the server really sent. */
+export interface Readiness {
+  status: 'ready'
+  database: 'ok'
+}
+
 function isHealth(value: unknown): value is Health {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Record<string, unknown>
   return (
-    candidate.status === 'ok' &&
-    typeof candidate.service === 'string' &&
-    typeof candidate.version === 'string'
+    isRecord(value) &&
+    value.status === 'ok' &&
+    typeof value.service === 'string' &&
+    typeof value.version === 'string'
   )
 }
 
-/** Fetch backend health. Throws if the backend is unreachable or responds badly. */
-export async function fetchHealth(signal: AbortSignal): Promise<Health> {
-  const response = await fetch(`${apiBaseUrl}/health`, {
-    // Stop when the component goes away or the backend takes too long.
-    signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
-  })
-  if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`)
-  }
+function isReadiness(value: unknown): value is Readiness {
+  return isRecord(value) && value.status === 'ready' && value.database === 'ok'
+}
 
-  const body: unknown = await response.json()
-  if (!isHealth(body)) {
-    throw new Error('Health check returned an unexpected response')
-  }
-  return body
+/** Is the backend running? Throws if it is unreachable or responds badly. */
+export function fetchHealth(signal: AbortSignal): Promise<Health> {
+  return getJson('/health', isHealth, { signal, timeoutMs: HEALTH_TIMEOUT_MS })
+}
+
+/** Does the database answer? Throws an ApiError with code "database_unavailable" if not. */
+export function fetchReadiness(signal: AbortSignal): Promise<Readiness> {
+  return getJson('/health/ready', isReadiness, { signal, timeoutMs: READINESS_TIMEOUT_MS })
 }

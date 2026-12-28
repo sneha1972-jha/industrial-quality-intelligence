@@ -2,8 +2,9 @@
 
 AI-Powered Industrial Quality Inspection and Defect Detection Platform.
 
-**Current status: Phase 3, inspection backend.** The backend stores inspections and their images.
-The screens for inspections, login and AI models are not implemented yet.
+**Current status: Phase 4, inspection management.** Inspectors can record inspections with an image,
+find them again and see an overview. Login and AI models are not implemented yet, so every
+inspection stays "Pending".
 
 IQIP is planned to cover steel surfaces, welds, metal castings and advanced radiographic inspection.
 
@@ -14,6 +15,7 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 | [Database guide](docs/database.md) | Setup, tables and migrations |
 | [Decision 0001](docs/decisions/0001-foundation-tooling.md) | Tooling |
 | [Decision 0002](docs/decisions/0002-inspection-storage.md) | Inspection data, image storage and security |
+| [Decision 0003](docs/decisions/0003-inspection-interface.md) | Inspection interface |
 
 ## Project structure
 
@@ -122,6 +124,43 @@ Press `Ctrl+C` in a terminal to stop its server.
 **There is no login yet, so never make the backend reachable from a network.** Do not start it with
 `--host 0.0.0.0`.
 
+## Use the application
+
+Open http://localhost:5173.
+
+**Dashboard.** Shows the total number of inspections, how many have each status, target and stage,
+the five newest inspections, and whether the backend and database are ready. Select a value, such as
+**Weld**, to open the matching list.
+
+**Create an inspection.**
+
+1. Select **New inspection**.
+2. Choose the target, imaging method and inspection stage. A batch reference is optional.
+3. Choose a JPEG or PNG image up to 20 MB, from 32 x 32 pixels up to 25 megapixels. A preview
+   appears, and you can replace or remove the image.
+4. Select **Create inspection**. After the upload, the page of the new inspection opens.
+
+Inspections cannot be changed or deleted. If the connection breaks during an upload, check the list
+before you submit again, because the inspection may already have been saved.
+
+**Find an inspection.** Select **Inspections**, then filter by target, imaging method, stage or
+status. The batch reference search finds only complete, exact references. Select an inspection ID to
+see all details and the original image.
+
+### How the frontend uses the API
+
+The frontend reads the backend address from `VITE_API_BASE_URL` and calls only the endpoints in the
+[API guide](docs/api.md):
+
+| Screen | Requests |
+| --- | --- |
+| Dashboard | `GET /health`, `GET /health/ready`, `GET /api/v1/inspections` |
+| Inspections | `GET /api/v1/inspections` with filters, `limit` and `offset` |
+| New inspection | `POST /api/v1/inspections` |
+| Inspection page | `GET /api/v1/inspections/{id}`, `GET /api/v1/images/{id}/content` |
+
+The backend must allow the address of the frontend in `IQIP_CORS_ORIGINS`.
+
 ## Checks
 
 CI runs these same checks on every pull request and on every push to `main`.
@@ -145,6 +184,7 @@ Frontend, from `frontend/`:
 
 ```powershell
 npm run lint
+npm run format:check
 npm test
 $env:VITE_API_BASE_URL = "http://localhost:8000"; npm run build
 ```
@@ -152,6 +192,8 @@ $env:VITE_API_BASE_URL = "http://localhost:8000"; npm run build
 The production build needs `VITE_API_BASE_URL`, either set as above or in `.env`, and stops with an
 error if it is missing or invalid. The address is stored in the built files, so use the real backend
 address when building for deployment. `npm run dev` uses `http://localhost:8000` by default.
+
+To fix formatting automatically, run `npm run format`.
 
 ## Update backend dependencies
 
@@ -173,8 +215,11 @@ address when building for deployment. `npm run dev` uses `http://localhost:8000`
 - **`database_unavailable`:** check that the PostgreSQL service is running and that the password in
   `.env` is correct. In PowerShell as administrator: `Start-Service postgresql-x64-17`.
 - **`internal_error` after an update:** apply new migrations with `alembic upgrade head`.
-- **Port 5173 is in use:** stop the other program. The frontend does not switch ports, because the
-  backend only accepts requests from the configured address.
+- **Port 5173 or 8000 is in use:** stop the other program, or use other ports. The frontend does not
+  switch ports by itself, because the backend only accepts requests from the configured address.
+  For example, start the backend with
+  `$env:IQIP_CORS_ORIGINS = '["http://localhost:5174"]'` and `--port 8001`, and the frontend with
+  `$env:VITE_API_BASE_URL = "http://localhost:8001"; npm run dev -- --port 5174`.
 - **`VITE_API_BASE_URL` is missing or not valid:** set the full backend address, for example
   `https://api.example.com`, and build again.
 - **Startup fails with a `CORS origin` error:** write origins in `.env` without a path or trailing

@@ -1,14 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { createBrowserRouter } from 'react-router'
 
 import { App } from './App'
 import './index.css'
-
-const queryClient = new QueryClient({
-  // One retry hides a brief network problem without delaying a real error for long.
-  defaultOptions: { queries: { retry: 1 } },
-})
+import { createQueryClient } from './queryClient'
+import { routes } from './routes'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
@@ -17,8 +14,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
+    <App queryClient={createQueryClient()} router={createBrowserRouter(routes)} />
   </StrictMode>,
 )

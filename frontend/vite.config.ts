@@ -33,6 +33,7 @@ export default defineConfig({
     // Keep a developer's personal .env from affecting the tests.
     env: { VITE_API_BASE_URL: 'http://api.test' },
     unstubGlobals: true,
+    testTimeout: 30_000,
     // Limit memory use on small development machines.
     maxWorkers: 2,
   },

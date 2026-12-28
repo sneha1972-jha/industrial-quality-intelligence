@@ -2,19 +2,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { App } from './App'
+import { HealthStatus } from './HealthStatus'
 
 // Only the network boundary is replaced. The real API client and UI code run.
 const fetchMock = vi.fn<typeof fetch>()
 
-const healthyResponse = () =>
-  Response.json({ status: 'ok', service: 'IQIP API', version: '0.1.0' })
+const healthyResponse = () => Response.json({ status: 'ok', service: 'IQIP API', version: '0.1.0' })
 
-function renderApp() {
+function renderHealthStatus() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <App />
+      <HealthStatus />
     </QueryClientProvider>,
   )
 }
@@ -28,18 +27,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('App', () => {
+describe('HealthStatus', () => {
   it('shows a checking state while waiting for the backend', () => {
     fetchMock.mockReturnValue(new Promise(() => {}))
-    renderApp()
+    renderHealthStatus()
 
-    expect(screen.getByRole('heading', { name: 'System status' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Checking backend connection')
   })
 
   it('shows the service details when the backend is healthy', async () => {
     fetchMock.mockResolvedValue(healthyResponse())
-    renderApp()
+    renderHealthStatus()
 
     expect(await screen.findByText('Backend connected')).toBeInTheDocument()
     expect(screen.getByText('IQIP API, version 0.1.0')).toBeInTheDocument()
@@ -52,7 +50,7 @@ describe('App', () => {
     ['the response is not a health report', () => Promise.resolve(Response.json({ ok: true }))],
   ])('shows an error when %s', async (_reason, respond) => {
     fetchMock.mockImplementation(respond)
-    renderApp()
+    renderHealthStatus()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Backend unavailable')
     expect(screen.queryByText('Backend connected')).not.toBeInTheDocument()
@@ -61,7 +59,7 @@ describe('App', () => {
   it('recovers when the user tries again', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     fetchMock.mockResolvedValueOnce(healthyResponse())
-    renderApp()
+    renderHealthStatus()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
 
@@ -72,7 +70,7 @@ describe('App', () => {
   it('keeps the error and a focused, usable button in place during a retry', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     fetchMock.mockReturnValueOnce(new Promise(() => {}))
-    renderApp()
+    renderHealthStatus()
     const alert = await screen.findByRole('alert')
     const button = screen.getByRole('button', { name: 'Try again' })
 
@@ -94,7 +92,7 @@ describe('App', () => {
     vi.useFakeTimers()
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     fetchMock.mockReturnValueOnce(new Promise(() => {}))
-    renderApp()
+    renderHealthStatus()
     await act(() => vi.advanceTimersByTimeAsync(100))
     const alert = screen.getByRole('alert')
 
@@ -109,7 +107,7 @@ describe('App', () => {
     fetchMock.mockResolvedValueOnce(healthyResponse())
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     fetchMock.mockResolvedValueOnce(healthyResponse())
-    renderApp()
+    renderHealthStatus()
     await act(() => vi.advanceTimersByTimeAsync(100))
     expect(screen.getByText('Backend connected')).toBeInTheDocument()
 

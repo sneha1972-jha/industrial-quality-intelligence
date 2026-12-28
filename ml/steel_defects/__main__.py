@@ -23,6 +23,7 @@ def main(arguments: list[str] | None = None) -> None:
     audit.add_argument("--reports", type=Path, default=ML_FOLDER / "reports")
     audit.add_argument("--seed", type=int, default=2026)
     for name, text in (
+        ("check", "check everything a training needs, without starting it"),
         ("train", "train, or continue an interrupted training"),
         ("evaluate", "evaluate the best model on the test images"),
         ("package", "create the model package"),
@@ -31,7 +32,7 @@ def main(arguments: list[str] | None = None) -> None:
         command.add_argument("config", type=Path)
         if name == "package":
             command.add_argument("--version", required=True)
-        else:
+        elif name != "check":
             command.add_argument("--device", default="auto")
     compare = commands.add_parser("compare", help="compare runs by their validation results")
     compare.add_argument("names", nargs="+")
@@ -74,6 +75,12 @@ def main(arguments: list[str] | None = None) -> None:
 
             metrics = run / "evaluation" / "metrics.json"
             print(create_package(run / "best.pt", metrics, options.version, run / "package"))
+            return
+        if options.command == "check":
+            from steel_defects.training.readiness import check
+
+            if not check(config, SplitFile.load(options.splits), options.dataset, run):
+                raise SystemExit(1)
             return
         from steel_defects.models.detector import choose_device
 

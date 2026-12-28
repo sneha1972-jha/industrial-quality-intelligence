@@ -20,11 +20,25 @@ run the notebook.
 You need a Google account and about 2 GB of free space in Google Drive.
 
 1. Open the
-   [notebook in Colab](https://colab.research.google.com/github/sneha1972-jha/industrial-quality-intelligence/blob/feature/phase-5-steel-model/ml/notebooks/steel_defect_training.ipynb).
+   [notebook in Colab](https://colab.research.google.com/github/sneha1972-jha/industrial-quality-intelligence/blob/main/ml/notebooks/steel_defect_training.ipynb).
 2. Select **Runtime > Change runtime type > T4 GPU**.
-3. Select **Runtime > Run all** and allow access to Google Drive when Google asks.
-4. If Colab disconnects, open the notebook and select **Run all** again. The training continues after
-   the last complete epoch.
+3. Select **Runtime > Run all** and allow access to Google Drive when Google asks. This checks
+   everything and stops before the training.
+4. If the checks succeed, set `START_TRAINING = True` in the settings and select **Run all** again.
+5. If Colab disconnects, open the notebook, set `START_TRAINING = True` and select **Run all** again.
+   The training continues after the last complete epoch.
+
+If a step fails, the notebook stops there and shows the complete error. Before the training, it
+calculates the audit again, compares all numbers and splits with this repository, and checks the GPU,
+Google Drive and saving. The code of these steps is in `steel_defects/workflow.py` and
+`steel_defects/training/readiness.py`.
+
+| Message | What to do |
+| --- | --- |
+| The dataset is incomplete | Run the dataset cell again. It continues where it stopped |
+| `HTTP Error 429` | The download limit is used up. Wait five minutes and run the cell again |
+| The audit does not match the repository | Do not train. The message lists every difference |
+| The settings or splits differ from the interrupted run | A folder with this name in Google Drive belongs to another training. Use another `name` |
 
 The results are in `MyDrive/iqip-steel-defects/runs/<run>/`:
 
@@ -55,6 +69,7 @@ Run the commands below in the `ml` folder. `python` means `.\.venv\Scripts\pytho
 | --- | --- |
 | `python -m steel_defects download` | Download and verify the dataset (about 340 MB) |
 | `python -m steel_defects audit` | Inspect the dataset, write the report and the splits |
+| `python -m steel_defects check configs/gc10_resnet50.toml` | Check everything a training needs, without starting it |
 | `python -m steel_defects train configs/smoke.toml` | Smoke test, also with `evaluate` |
 | `python -m steel_defects predict <package> <image>` | Find defects in one image |
 
@@ -83,6 +98,7 @@ The tests use artificial images and need neither the dataset nor the internet.
 | `steel_defects/training/` | Training loop and checkpoints |
 | `steel_defects/evaluation/` | Metrics and evaluation report |
 | `steel_defects/inference/` | Result format, model package, offline prediction |
+| `steel_defects/workflow.py` | Safe steps for the Colab notebook |
 | `notebooks/`, `tests/`, `reports/`, `docs/` | Colab notebook, tests, audit report, documentation |
 
 All code is in one package, `steel_defects`, because folders named `datasets` or `models` directly

@@ -1,22 +1,21 @@
-import { AppShell } from './components/AppShell'
-import { HealthStatus } from './features/health/HealthStatus'
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ComponentProps } from 'react'
+import { RouterProvider } from 'react-router'
 
-export function App() {
+import { NotificationProvider } from './components/notifications'
+
+interface AppProps {
+  queryClient: QueryClient
+  router: ComponentProps<typeof RouterProvider>['router']
+}
+
+/** Provides what every page needs. The pages themselves are listed in routes.tsx. */
+export function App({ queryClient, router }: AppProps) {
   return (
-    <AppShell>
-      <h1 className="text-2xl font-semibold">System status</h1>
-      <p className="mt-2 max-w-prose text-slate-600">
-        The platform foundation is in place. Inspection features are not available yet.
-      </p>
-      <section
-        aria-labelledby="backend-heading"
-        className="mt-8 rounded border border-slate-300 bg-white p-6"
-      >
-        <h2 id="backend-heading" className="mb-4 text-lg font-semibold">
-          Backend API
-        </h2>
-        <HealthStatus />
-      </section>
-    </AppShell>
+    <QueryClientProvider client={queryClient}>
+      <NotificationProvider>
+        <RouterProvider router={router} />
+      </NotificationProvider>
+    </QueryClientProvider>
   )
 }

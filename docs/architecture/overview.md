@@ -1,6 +1,6 @@
 # Architecture overview
 
-## Current state (Phase 3)
+## Current state (Phase 4)
 
 ```text
 Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ──► PostgreSQL (metadata)
@@ -9,7 +9,8 @@ Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ─�
 
 - The backend stores inspections and their original images. See the [API guide](../api.md) and the
   [database guide](../database.md).
-- The frontend only shows whether the backend is reachable. Its inspection screens come in Phase 6.
+- The frontend shows a dashboard, the inspection list, a creation form and a page per inspection.
+  It uses only the documented API and shows no number that the backend did not count.
 - Every inspection stays `pending`. There is no AI model, and no result is ever invented.
 - Without authentication, the platform must only run on a developer's own machine.
 
@@ -23,6 +24,20 @@ Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ─�
 | `integrations/` | Image files |
 | `db/` | Tables, connections and sessions |
 | `core/` | Settings, logging, errors and request checks |
+
+### Frontend structure
+
+| Folder in `frontend/src/` | Responsibility |
+| --- | --- |
+| `api/` | Requests, response types and checks, error messages |
+| `pages/` | One component per address, listed in `routes.tsx` |
+| `features/inspections/` | List, filters, pagination, details, cache keys |
+| `features/create-inspection/` | Form, image checks and upload |
+| `features/dashboard/` | Totals, breakdowns and recent inspections |
+| `features/health/` | Backend and database status |
+| `components/`, `hooks/` | Parts shared by several features |
+
+A feature may use `api/`, `components/`, `hooks/` and the labels and queries of `inspections/`.
 
 ## Approved target
 
@@ -49,9 +64,9 @@ Rules that keep the parts independent:
 | --- | --- |
 | 2 | Foundation: backend, frontend, tests and CI |
 | 3 | Inspection backend: database, uploads and image storage |
-| 4 | Steel defect model: dataset checks, training and evaluation |
-| 5 | Inference service and backend integration |
-| 6 | Inspector interface: upload, defect overlay, history and review |
+| 4 | Inspection interface: dashboard, list, creation and detail pages |
+| 5 | Steel defect model: dataset checks, training and evaluation |
+| 6 | Inference service, backend integration, defect overlay and review |
 | 7 | Hardening: login, roles, audit trail, Docker and monitoring |
 | 8 | Weld and casting models |
 | 9 | Advanced radiographic inspection |

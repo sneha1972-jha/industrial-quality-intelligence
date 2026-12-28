@@ -1,11 +1,11 @@
 """Charts and pictures with boxes."""
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
+# Notebooks name a drawing method in this variable that can stop Matplotlib from loading here.
+os.environ["MPLBACKEND"] = "Agg"
 
 import matplotlib.pyplot as plt
 import numpy as np

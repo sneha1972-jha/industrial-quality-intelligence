@@ -1,4 +1,6 @@
+import { MODEL_KINDS, type ModelKind } from './analyses'
 import { getJson, isRecord } from './client'
+import { isOneOf } from './inspectionTypes'
 
 const HEALTH_TIMEOUT_MS = 5000
 // The backend itself waits up to 5 seconds for each address of the database server.
@@ -36,4 +38,26 @@ export function fetchHealth(signal: AbortSignal): Promise<Health> {
 /** Does the database answer? Throws an ApiError with code "database_unavailable" if not. */
 export function fetchReadiness(signal: AbortSignal): Promise<Readiness> {
   return getJson('/health/ready', isReadiness, { signal, timeoutMs: READINESS_TIMEOUT_MS })
+}
+
+export interface InferenceHealth {
+  status: 'ready'
+  model_kind: ModelKind
+  model_name: string
+  model_version: string
+}
+
+function isInferenceHealth(value: unknown): value is InferenceHealth {
+  return (
+    isRecord(value) &&
+    value.status === 'ready' &&
+    isOneOf(MODEL_KINDS, value.model_kind) &&
+    typeof value.model_name === 'string' &&
+    typeof value.model_version === 'string'
+  )
+}
+
+/** Can images be analysed, and by which model? Throws an ApiError if not. */
+export function fetchInferenceHealth(signal: AbortSignal): Promise<InferenceHealth> {
+  return getJson('/health/inference', isInferenceHealth, { signal })
 }

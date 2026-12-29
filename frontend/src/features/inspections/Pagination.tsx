@@ -18,7 +18,7 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
       aria-label="Pages"
       className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm"
     >
-      <p className="text-slate-600">
+      <p className="text-muted">
         Showing {formatCount(first)}–{formatCount(last)} of {formatCount(total)}
       </p>
       <div className="flex items-center gap-3">

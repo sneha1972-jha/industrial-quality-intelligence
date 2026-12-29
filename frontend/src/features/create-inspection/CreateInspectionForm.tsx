@@ -100,7 +100,7 @@ export function CreateInspectionForm() {
     <form noValidate onSubmit={submit} aria-label="New inspection">
       <fieldset
         disabled={creation.isPending}
-        className="grid gap-8 rounded border border-slate-300 bg-white p-6 lg:grid-cols-2"
+        className="grid gap-8 rounded border border-line bg-surface p-6 lg:grid-cols-2"
       >
         <div className="min-w-0 space-y-6">
           <ChoiceField
@@ -141,7 +141,7 @@ export function CreateInspectionForm() {
           />
           <div>
             <label htmlFor="batch-reference" className="mb-2 block text-sm font-medium">
-              Batch reference <span className="font-normal text-slate-600">(optional)</span>
+              Batch reference <span className="font-normal text-muted">(optional)</span>
             </label>
             <input
               id="batch-reference"
@@ -157,7 +157,7 @@ export function CreateInspectionForm() {
               aria-describedby="batch-reference-hint batch-reference-error"
               className={textInput}
             />
-            <p id="batch-reference-hint" className="mt-2 text-sm text-slate-600">
+            <p id="batch-reference-hint" className="mt-2 text-sm text-muted">
               Heat, lot or order number, up to 100 characters
             </p>
             <FieldError id="batch-reference-error" message={errors.batch_reference} />
@@ -181,9 +181,9 @@ export function CreateInspectionForm() {
 
       <div className="mt-6 space-y-4">
         {failure && (
-          <div role="alert" className="rounded border border-red-300 bg-red-50 p-4">
-            <p className="font-medium text-red-800">{failure.title}</p>
-            <p className="mt-1 text-sm text-slate-700">{failure.advice}</p>
+          <div role="alert" className="rounded border border-critical/50 bg-critical/10 p-4">
+            <p className="font-medium text-critical">{failure.title}</p>
+            <p className="mt-1 text-sm text-muted">{failure.advice}</p>
           </div>
         )}
         {creation.isPending && <UploadProgress fraction={creation.progress} />}

@@ -65,17 +65,17 @@ function Toast({ notification: { id, kind, message }, onDismiss }: ToastProps) {
     return () => clearTimeout(timer)
   }, [id, kind, onDismiss])
 
-  const color = kind === 'success' ? 'border-emerald-700' : 'border-red-700'
+  const color = kind === 'success' ? 'border-healthy' : 'border-critical'
   return (
     <div
-      className={`flex items-start justify-between gap-3 rounded border-l-4 bg-slate-900 p-4 text-sm text-white shadow-lg ${color}`}
+      className={`flex items-start justify-between gap-3 rounded border-l-4 bg-raised p-4 text-sm text-ink shadow-lg ${color}`}
     >
       <p>{message}</p>
       <button
         type="button"
         aria-label="Dismiss notification"
         onClick={() => onDismiss(id)}
-        className="-m-1 rounded p-1 leading-none hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-white"
+        className="-m-1 rounded p-1 leading-none hover:bg-line focus-visible:outline-2 focus-visible:outline-ink"
       >
         <span aria-hidden="true">✕</span>
       </button>

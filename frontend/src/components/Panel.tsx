@@ -12,7 +12,7 @@ export function Panel({ title, action, children }: PanelProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="min-w-0 rounded border border-slate-300 bg-white p-6"
+      className="min-w-0 rounded border border-line bg-surface p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="text-lg font-semibold">

@@ -8,6 +8,7 @@ import { RecentInspections } from '../features/dashboard/RecentInspections'
 import { TotalInspections } from '../features/dashboard/TotalInspections'
 import { DatabaseStatus } from '../features/health/DatabaseStatus'
 import { HealthStatus } from '../features/health/HealthStatus'
+import { InferenceStatus } from '../features/health/InferenceStatus'
 
 export function DashboardPage() {
   return (
@@ -26,9 +27,10 @@ export function DashboardPage() {
           <TotalInspections />
           <div className="*:h-full lg:col-span-2">
             <Panel title="System status">
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-6 md:grid-cols-3">
                 <HealthStatus />
                 <DatabaseStatus />
+                <InferenceStatus />
               </div>
             </Panel>
           </div>

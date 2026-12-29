@@ -5,11 +5,14 @@ export const TARGETS = ['steel_surface', 'weld', 'casting'] as const
 export const IMAGING_METHODS = ['visual', 'radiographic'] as const
 export const STAGES = ['incoming', 'in_process', 'final'] as const
 export const STATUSES = ['pending', 'processing', 'completed', 'failed'] as const
+/** What a person decided. Only people change it. */
+export const REVIEW_STATUSES = ['not_reviewed', 'accepted', 'rejected', 'needs_follow_up'] as const
 
 export type Target = (typeof TARGETS)[number]
 export type ImagingMethod = (typeof IMAGING_METHODS)[number]
 export type Stage = (typeof STAGES)[number]
 export type Status = (typeof STATUSES)[number]
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
 
 export interface InspectionImage {
   id: string
@@ -29,6 +32,7 @@ export interface Inspection {
   stage: Stage
   batch_reference: string | null
   status: Status
+  review_status: ReviewStatus
   created_at: string
   updated_at: string
   images: InspectionImage[]
@@ -45,7 +49,7 @@ export function isOneOf<T extends string>(allowed: readonly T[], value: unknown)
   return allowed.some((item) => item === value)
 }
 
-function isDate(value: unknown): value is string {
+export function isDate(value: unknown): value is string {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value))
 }
 
@@ -72,6 +76,7 @@ export function isInspection(value: unknown): value is Inspection {
     isOneOf(STAGES, value.stage) &&
     (value.batch_reference === null || typeof value.batch_reference === 'string') &&
     isOneOf(STATUSES, value.status) &&
+    isOneOf(REVIEW_STATUSES, value.review_status) &&
     isDate(value.created_at) &&
     isDate(value.updated_at) &&
     Array.isArray(value.images) &&

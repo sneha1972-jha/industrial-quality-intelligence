@@ -28,11 +28,11 @@ export function ConnectionStatus<T>({
     return (
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div role="alert">
-          <p className="flex items-center gap-2 font-medium text-red-800">
-            <StatusDot className="bg-red-600" />
+          <p className="flex items-center gap-2 font-medium text-critical">
+            <StatusDot className="bg-critical" />
             {title}
           </p>
-          <p className="mt-1 text-sm text-slate-600">{advice}</p>
+          <p className="mt-1 text-sm text-muted">{advice}</p>
         </div>
         {/* Not disabled while checking, because that would lose keyboard focus. */}
         <button type="button" onClick={failure.onRetry} className={secondaryButton}>
@@ -45,17 +45,17 @@ export function ConnectionStatus<T>({
   return (
     <div role="status">
       {query.data === undefined ? (
-        <p className="flex items-center gap-2 text-slate-600">
-          <StatusDot className="bg-slate-400" />
+        <p className="flex items-center gap-2 text-muted">
+          <StatusDot className="bg-line-strong" />
           {checking}
         </p>
       ) : (
         <>
-          <p className="flex items-center gap-2 font-medium text-emerald-800">
-            <StatusDot className="bg-emerald-600" />
+          <p className="flex items-center gap-2 font-medium text-healthy">
+            <StatusDot className="bg-healthy" />
             {connected}
           </p>
-          <p className="mt-1 text-sm text-slate-600">{details(query.data)}</p>
+          <p className="mt-1 text-sm text-muted">{details(query.data)}</p>
         </>
       )}
     </div>

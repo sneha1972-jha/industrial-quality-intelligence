@@ -11,6 +11,7 @@ from app.core.inspection_types import (
     InspectionStage,
     InspectionStatus,
     InspectionTarget,
+    ReviewStatus,
 )
 from app.core.request_checks import MAX_REQUEST_BYTES
 from app.db.session import SessionDependency
@@ -40,7 +41,7 @@ def create_inspection(
     image: Annotated[UploadFile, File(description="JPEG or PNG, at most 20 MB")],
     batch_reference: Annotated[BatchReference | None, Form()] = None,
 ) -> InspectionResponse:
-    """Create an inspection with one image. It stays pending until an AI service exists."""
+    """Create an inspection with one image. It stays pending until an analysis is started."""
     details = service.InspectionDetails(
         target=target,
         imaging_method=imaging_method,
@@ -59,6 +60,7 @@ def list_inspections(
     imaging_method: ImagingMethod | None = None,
     stage: InspectionStage | None = None,
     status: InspectionStatus | None = None,
+    review_status: ReviewStatus | None = None,
     batch_reference: Annotated[BatchReference | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
@@ -69,6 +71,7 @@ def list_inspections(
         imaging_method=imaging_method,
         stage=stage,
         status=status,
+        review_status=review_status,
         batch_reference=batch_reference or None,
     )
     inspections, total = service.list_inspections(session, filters, limit, offset)

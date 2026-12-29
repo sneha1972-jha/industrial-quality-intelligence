@@ -1,1 +1,30 @@
 @import 'tailwindcss';
+
+/* The IQIP colours. Components use these names, so the design can be changed here. */
+@theme {
+  /* Surfaces, from the page background to raised parts */
+  --color-canvas: #121417;
+  --color-surface: #1b1e23;
+  --color-raised: #272b32;
+  --color-line: #3a4049;
+  --color-line-strong: #7a8391;
+
+  /* Text */
+  --color-ink: #f1f3f5;
+  --color-muted: #aeb6c1;
+
+  /* Actions and selection */
+  --color-accent: #f2913d;
+  --color-accent-strong: #ffab61;
+  --color-on-accent: #16181c;
+
+  /* States. They always appear together with words. */
+  --color-healthy: #4fc78e;
+  --color-critical: #ff8078;
+}
+
+/* Native controls such as lists and scroll bars also become dark. */
+html {
+  color-scheme: dark;
+  background-color: var(--color-canvas);
+}

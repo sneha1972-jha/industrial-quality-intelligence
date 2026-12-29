@@ -27,9 +27,50 @@ class InspectionStage(StrEnum):
 
 
 class InspectionStatus(StrEnum):
-    """Progress of the analysis. Inspections stay pending until an AI service exists."""
+    """Progress of the AI analysis. It says nothing about the quality of the part."""
 
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
+
+
+class ReviewStatus(StrEnum):
+    """The current decision of a person about an inspection. Only people change it."""
+
+    NOT_REVIEWED = "not_reviewed"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    NEEDS_FOLLOW_UP = "needs_follow_up"
+
+
+class ReviewDecision(StrEnum):
+    """What a person can decide about the inspected part."""
+
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    NEEDS_FOLLOW_UP = "needs_follow_up"
+
+
+class FindingVerdict(StrEnum):
+    """What a person thinks about one detection of the AI."""
+
+    CONFIRMED = "confirmed"
+    REJECTED = "rejected"
+    FLAGGED = "flagged"
+
+
+class AnalysisStatus(StrEnum):
+    """Progress of one attempt to analyse an image."""
+
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class ModelKind(StrEnum):
+    """What produced a result. Only "model" is a real, trained model."""
+
+    MODEL = "model"
+    SMOKE_TEST = "smoke_test"
+    MOCK = "mock"

@@ -3,6 +3,8 @@
 import io
 import struct
 import zlib
+from collections.abc import Callable
+from concurrent.futures import Executor, Future
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +45,48 @@ def upload(
         files={"image": (filename, make_image() if content is None else content, content_type)},
         headers=headers,
     )
+
+
+def make_result(**changes: Any) -> dict[str, Any]:
+    """An invented answer of the inference service for the image of `upload`."""
+    result = {
+        "schema_version": "1.0",
+        "model": {"name": "test-model", "version": "0.0.0-mock", "sha256": "0" * 64},
+        "image": {
+            "width": 64,
+            "height": 48,
+            "coordinates": "original_image_pixels_origin_top_left",
+        },
+        "confidence_threshold": 0.5,
+        "detections": [
+            {"class_id": 3, "class_name": "2_hanfeng", "confidence": 0.7, "box": [1, 2, 60, 9.5]},
+            {"class_id": 8, "class_name": "7_yiwu", "confidence": 0.9, "box": [0, 0, 64, 48]},
+        ],
+    }
+    return {
+        "kind": "mock",
+        "class_labels": {"3": "Weld line", "8": "Inclusion"},
+        "result": {**result, **changes},
+    }
+
+
+class InlineExecutor(Executor):
+    """Runs background work immediately, or keeps it until `run_all`."""
+
+    def __init__(self) -> None:
+        self.waiting: list[Callable[[], Any]] | None = None
+
+    def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future[Any]:
+        if self.waiting is None:
+            fn(*args, **kwargs)
+        else:
+            self.waiting.append(lambda: fn(*args, **kwargs))
+        return Future()
+
+    def run_all(self) -> None:
+        jobs, self.waiting = self.waiting or [], None
+        for job in jobs:
+            job()
 
 
 def stored_files(storage_dir: Path) -> list[Path]:

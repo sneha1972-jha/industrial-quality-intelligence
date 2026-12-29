@@ -10,6 +10,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic==1.20.1",
     "fastapi==0.168.5",
+    "httpx2==2.18.2",
     "pillow==13.0.0",
     "psycopg[binary]==3.3.11",
     "pydantic-settings==2.16.4",
@@ -20,7 +21,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "httpx2==2.18.2", # required by FastAPI's TestClient
     "mypy==2.5.0",
     "pytest==9.2.0",
     "ruff==0.17.8",

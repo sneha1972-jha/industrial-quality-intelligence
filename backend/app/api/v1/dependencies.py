@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 
 from app.integrations.image_storage import LocalImageStorage
 from app.schemas.errors import ErrorResponse
+from app.services.analyses import AnalysisRunner
 
 
 def get_storage(request: Request) -> LocalImageStorage:
@@ -13,7 +14,13 @@ def get_storage(request: Request) -> LocalImageStorage:
     return storage
 
 
+def get_runner(request: Request) -> AnalysisRunner:
+    runner: AnalysisRunner = request.app.state.analysis_runner
+    return runner
+
+
 StorageDependency = Annotated[LocalImageStorage, Depends(get_storage)]
+RunnerDependency = Annotated[AnalysisRunner, Depends(get_runner)]
 
 
 def document_errors(*status_codes: int) -> dict[int | str, dict[str, Any]]:

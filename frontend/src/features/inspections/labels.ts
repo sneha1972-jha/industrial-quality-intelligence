@@ -1,4 +1,4 @@
-import type { ImagingMethod, Stage, Status, Target } from '../../api/inspectionTypes'
+import type { ImagingMethod, ReviewStatus, Stage, Status, Target } from '../../api/inspectionTypes'
 
 export const TARGET_LABELS: Record<Target, string> = {
   steel_surface: 'Steel surface',
@@ -22,6 +22,13 @@ export const STATUS_LABELS: Record<Status, string> = {
   processing: 'Processing',
   completed: 'Completed',
   failed: 'Failed',
+}
+
+export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  not_reviewed: 'Not reviewed',
+  accepted: 'Accepted by a person',
+  rejected: 'Rejected by a person',
+  needs_follow_up: 'Needs follow-up',
 }
 
 /** The first part of the UUID is enough to recognize an inspection in a list. */

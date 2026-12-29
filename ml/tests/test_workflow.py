@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 from typing import Any
 
@@ -244,6 +245,21 @@ def test_the_notebook_does_not_train_after_a_failed_audit(
         exec(cell_with('"train", file'), names)
 
 
+@pytest.mark.parametrize("names", [{}, {"AUDIT": None}], ids=["restarted", "failed audit"])
+def test_the_report_cell_names_the_missing_audit(
+    names: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not a confusing error about a missing audit.md or an unknown name."""
+    notebook_tools = types.ModuleType("IPython.display")
+    for name in ("Image", "Markdown", "display"):
+        setattr(notebook_tools, name, None)
+    monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
+    monkeypatch.setitem(sys.modules, "IPython.display", notebook_tools)
+
+    with pytest.raises(RuntimeError, match="data audit has not succeeded"):
+        exec(cell_with("def show_report"), dict(names))
+
+
 def test_successful_checks_do_not_start_the_training(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(workflow, "run_live", no_command)
     monkeypatch.setattr(workflow, "check_ready", lambda *_: None)
@@ -277,6 +293,8 @@ def test_the_notebook_is_safe_by_default() -> None:
     exec(cell_with("USE_DRIVE = True"), settings)
 
     assert settings["START_TRAINING"] is False
+    # A feature branch would keep Colab on old code after the merge.
+    assert settings["BRANCH"] == "main"
     assert settings["USE_DRIVE"] is True
     assert settings["ALLOW_SMOKE_TEST"] is False
     assert settings["RUN_FULL_RESOLUTION"] is False

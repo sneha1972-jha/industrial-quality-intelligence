@@ -1,8 +1,6 @@
-import type { Detection, SucceededAnalysis } from '../../api/analyses'
-import { imageContentUrl } from '../../api/inspections'
-import { formatCount } from '../../format'
-import { Fact, FactList } from '../inspections/FactList'
-import { cropAround, cropPosition } from './geometry'
+import type { SucceededAnalysis } from '../../api/analyses'
+import { FindingCrop } from './FindingCrop'
+import { FindingFacts } from './FindingFacts'
 import { findingName, formatScore } from './labels'
 
 interface FindingListProps {
@@ -11,69 +9,49 @@ interface FindingListProps {
   onSelect: (id: string) => void
 }
 
-/** All findings, and one of them in detail. */
+/** One card with visual evidence for every finding. The selected one is marked on the image. */
 export function FindingList({ analysis, selectedId, onSelect }: FindingListProps) {
-  const selected = analysis.detections.find((item) => item.id === selectedId)
-
+  if (analysis.detections.length === 0) {
+    return (
+      <p className="rounded border border-critical/50 bg-critical/10 p-4 text-sm">
+        The model reported nothing. That is no proof of defect-free material. A person must inspect
+        the whole image.
+      </p>
+    )
+  }
   return (
-    <div className="grid items-start gap-6 md:grid-cols-2">
-      <ol className="space-y-2">
+    <>
+      <p className="mb-4 text-sm text-muted">
+        A score sorts the findings. It is not a probability. Select a finding to mark it on the
+        image.
+      </p>
+      <ol className="space-y-4">
         {analysis.detections.map((item) => (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            className={`min-w-0 overflow-hidden rounded border ${item.id === selectedId ? 'border-accent' : 'border-line'}`}
+          >
             <button
               type="button"
               aria-label={findingName(item)}
               aria-pressed={item.id === selectedId}
               onClick={() => onSelect(item.id)}
-              className="flex min-h-11 w-full items-center gap-3 rounded border border-line bg-surface px-3 py-2 text-left text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent/10"
+              className="flex min-h-11 w-full items-center gap-3 border-b border-line bg-surface px-4 py-2 text-left text-sm hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-pressed:bg-accent/10"
             >
-              <span className="font-semibold tabular-nums text-muted">{item.position}</span>
+              <span className="font-semibold text-muted tabular-nums">{item.position}</span>
               <span className="flex-1 font-medium">{item.class_label}</span>
               <span className="tabular-nums">{formatScore(item.confidence)}</span>
             </button>
+            <section
+              aria-label={`Details of finding ${item.position}`}
+              className="grid items-start gap-x-6 gap-y-2 p-4 sm:grid-cols-2"
+            >
+              <FindingCrop item={item} analysis={analysis} />
+              <FindingFacts item={item} />
+            </section>
           </li>
         ))}
       </ol>
-      {selected ? (
-        <FindingDetail key={selected.id} item={selected} analysis={analysis} />
-      ) : (
-        <p className="text-sm text-muted">Select a finding to see it enlarged.</p>
-      )}
-    </div>
-  )
-}
-
-function FindingDetail({ item, analysis }: { item: Detection; analysis: SucceededAnalysis }) {
-  const image = { width: analysis.image_width, height: analysis.image_height }
-  const crop = cropAround(item, image)
-  const pixels = (value: number) => formatCount(Math.round(value))
-
-  return (
-    <section aria-label={`Details of finding ${item.position}`}>
-      <div
-        className="relative w-full overflow-hidden rounded border border-line bg-raised"
-        style={{ aspectRatio: `${crop.x2 - crop.x1} / ${crop.y2 - crop.y1}` }}
-      >
-        <img
-          src={imageContentUrl(analysis.image_id)}
-          alt={`Enlarged area of finding ${item.position}`}
-          style={cropPosition(crop, image)}
-          className="absolute max-w-none"
-        />
-      </div>
-      <FactList>
-        <Fact name="Defect class">{item.class_label}</Fact>
-        <Fact name="Dataset name">
-          {item.class_name} (ID {item.class_id})
-        </Fact>
-        <Fact name="Confidence score">{formatScore(item.confidence)}</Fact>
-        <Fact name="Position">
-          {pixels(item.x1)} px from the left, {pixels(item.y1)} px from the top
-        </Fact>
-        <Fact name="Size">
-          {pixels(item.x2 - item.x1)} × {pixels(item.y2 - item.y1)} px
-        </Fact>
-      </FactList>
-    </section>
+    </>
   )
 }

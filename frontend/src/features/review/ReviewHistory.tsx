@@ -22,9 +22,13 @@ export function ReviewHistory({ inspectionId, analyses }: ReviewHistoryProps) {
   if (query.data.items.length === 0) {
     return <p className="text-sm text-muted">No person has reviewed this inspection yet.</p>
   }
+  return <ReviewEntries reviews={query.data.items} analyses={analyses} />
+}
+
+export function ReviewEntries({ reviews, analyses }: { reviews: Review[]; analyses: Analysis[] }) {
   return (
     <ol className="divide-y divide-line">
-      {query.data.items.map((review) => (
+      {reviews.map((review) => (
         <Entry
           key={review.id}
           review={review}

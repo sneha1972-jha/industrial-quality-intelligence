@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { boxPosition, cropAround, cropPosition, fitImage } from './geometry'
+import { boxInCrop, boxPosition, cropAround, cropPosition, fitImage } from './geometry'
 
 const image = { width: 2000, height: 1000 }
 
@@ -51,4 +51,10 @@ it('moves the enlarged image so that the crop fills the frame', () => {
     width: '400%',
     height: '400%',
   })
+})
+
+it('places the box inside its crop', () => {
+  const box = { x1: 120, y1: 80, x2: 360, y2: 480 }
+  const crop = { x1: 20, y1: 0, x2: 420, y2: 500 }
+  expect(boxInCrop(box, crop)).toEqual({ left: '25%', top: '16%', width: '60%', height: '80%' })
 })

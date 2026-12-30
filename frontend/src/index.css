@@ -28,3 +28,42 @@ html {
   color-scheme: dark;
   background-color: var(--color-canvas);
 }
+
+/* Paper is white, and dark areas would only waste ink. */
+@media print {
+  :root {
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-raised: #eef0f2;
+    --color-line: #b4bac2;
+    --color-line-strong: #5b636e;
+    --color-ink: #111417;
+    --color-muted: #434b55;
+    --color-accent: #a34a00;
+    --color-accent-strong: #a34a00;
+    --color-on-accent: #ffffff;
+    --color-healthy: #14693c;
+    --color-critical: #b3261e;
+  }
+
+  html {
+    color-scheme: light;
+    font-size: 12px;
+    /* Without this, browsers leave out the labels on the boxes. */
+    print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 14mm;
+
+    @bottom-left {
+      content: 'IQIP visual inspection report';
+      font: 8pt sans-serif;
+    }
+
+    @bottom-right {
+      content: 'Page ' counter(page) ' of ' counter(pages);
+      font: 8pt sans-serif;
+    }
+  }
+}

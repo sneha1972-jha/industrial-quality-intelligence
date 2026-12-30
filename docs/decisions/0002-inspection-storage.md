@@ -26,7 +26,7 @@ evidence, so they must stay unchanged and must not be lost.
 
 ## Security without a login
 
-There is no login until Phase 7, so everything stays on one computer:
+There is no login until Phase 8, so everything stays on one computer:
 
 - The settings accept only a PostgreSQL server on this computer, and never the `postgres` role.
 - Requests are refused unless they use a local host name. This stops hostile websites that point

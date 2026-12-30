@@ -15,7 +15,7 @@ beforeEach(() => {
   startFakeUploads()
 })
 
-const imageInput = () => screen.getByLabelText(/^(Image|Replace image)$/)
+const imageInput = () => screen.getByLabelText(/^(Upload|Replace) image$/)
 const choose = (file: File) => fireEvent.change(imageInput(), { target: { files: [file] } })
 const submit = () => fireEvent.click(screen.getByRole('button', { name: /^Creat/ }))
 const preview = () => screen.findByRole('img', { name: 'Preview of the selected file' })

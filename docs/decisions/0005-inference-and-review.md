@@ -26,7 +26,7 @@ it, and nobody may mistake a test result for a real one.
 
 ## Consequences
 
-- Reviewer names are typed and not verified until login exists (Phase 7).
+- Reviewer names are typed and not verified until login exists (Phase 8).
 - After a crash of the backend, an analysis stays "Processing" until the timeout plus one minute has
   passed. Then the page offers **Start again**.
 - On a two-core processor, one image took 23 to 104 seconds. The time limit is therefore 300 seconds.

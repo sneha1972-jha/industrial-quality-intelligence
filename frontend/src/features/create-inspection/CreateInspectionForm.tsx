@@ -32,6 +32,7 @@ export function CreateInspectionForm() {
 
   const setError = (field: Field, message: string | undefined) =>
     setErrors((current) => ({ ...current, [field]: message }))
+  const [isCameraOpen, setIsCameraOpen] = useState(false)
   const image = useSelectedImage((message) => setError('image', message))
 
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
@@ -71,6 +72,8 @@ export function CreateInspectionForm() {
     }
 
     isSubmitting.current = true
+    // The camera must not run during the upload.
+    setIsCameraOpen(false)
     setErrors({})
     creation.mutate(
       {
@@ -169,10 +172,20 @@ export function CreateInspectionForm() {
             isChecking={image.isChecking}
             error={errors.image}
             inputRef={inputRef('image')}
-            onSelect={(file) => void image.select(file)}
+            isCameraOpen={isCameraOpen}
+            onOpenCamera={() => setIsCameraOpen(true)}
+            onCloseCamera={() => {
+              setIsCameraOpen(false)
+              // The button disappears, so move focus to the control that remains.
+              inputs.current.image?.focus()
+            }}
+            onSelect={(file) => {
+              setIsCameraOpen(false)
+              void image.select(file)
+              inputs.current.image?.focus()
+            }}
             onRemove={() => {
               image.remove()
-              // The button disappears, so move focus to the control that remains.
               inputs.current.image?.focus()
             }}
           />

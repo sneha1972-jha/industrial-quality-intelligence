@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import type { SucceededAnalysis } from '../api/analyses'
 import { ApiError } from '../api/client'
@@ -17,6 +17,7 @@ import { FindingOverlay } from '../features/analysis/FindingOverlay'
 import type { Size } from '../features/analysis/geometry'
 import { RESULT_WARNINGS } from '../features/analysis/labels'
 import { useAnalyses } from '../features/analysis/queries'
+import { AdvicePanel } from '../features/guidance/AdvicePanel'
 import { Fact, FactList } from '../features/inspections/FactList'
 import { ImageFacts, InspectionImageView } from '../features/inspections/InspectionImageView'
 import {
@@ -27,6 +28,7 @@ import {
 } from '../features/inspections/labels'
 import { useInspection } from '../features/inspections/queries'
 import { ReviewBadge, StatusBadge } from '../features/inspections/StatusBadge'
+import { InspectionReport } from '../features/report/InspectionReport'
 import { ReviewForm } from '../features/review/ReviewForm'
 import { ReviewHistory } from '../features/review/ReviewHistory'
 import { formatDateTimeWithZone } from '../format'
@@ -41,12 +43,14 @@ export function InspectionDetailPage() {
   const { inspectionId = '' } = useParams()
   return (
     <>
-      <p className="mb-4 text-sm">
-        <Link to="/inspections" className={textLink}>
-          All inspections
-        </Link>
-      </p>
-      <PageHeader title={`Inspection ${shortId(inspectionId)}`} />
+      <div className="print:hidden">
+        <p className="mb-4 text-sm">
+          <Link to="/inspections" className={textLink}>
+            All inspections
+          </Link>
+        </p>
+        <PageHeader title={`Inspection ${shortId(inspectionId)}`} />
+      </div>
       {/* The key starts afresh when the address changes to another inspection. */}
       <InspectionDetail key={inspectionId} id={inspectionId} />
     </>
@@ -73,68 +77,106 @@ function InspectionDetail({ id }: { id: string }) {
 }
 
 function Content({ inspection }: { inspection: Inspection }) {
+  const [parameters] = useSearchParams()
   const query = useAnalyses(inspection.id)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [chosenId, setSelectedId] = useState<string | null>(null)
+  const showReport = parameters.get('view') === 'report'
   const latest = query.data?.items[0]
   // Only the newest result counts. Older ones stay in the backend for traceability.
   const analysis = latest?.status === 'succeeded' ? latest : null
+  // A new result starts with its first finding, so that its evidence is visible at once.
+  const selectedId =
+    analysis?.detections.find(({ id }) => id === chosenId)?.id ??
+    analysis?.detections[0]?.id ??
+    null
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-      <div className="grid min-w-0 gap-6">
-        <Panel title={inspection.images.length > 1 ? 'Images' : 'Image'}>
-          {inspection.images.length === 0 ? (
-            <EmptyState title="This inspection has no image" />
-          ) : (
-            <div className="space-y-10">
-              {inspection.images.map((image) => (
-                <AnalysedImage
-                  key={image.id}
-                  image={image}
-                  analysis={analysis?.image_id === image.id ? analysis : null}
-                  selectedId={selectedId}
+    <>
+      <ViewSwitch showReport={showReport} />
+      {showReport && <InspectionReport inspection={inspection} analyses={query} />}
+      {/* Hidden instead of removed, so that a review in progress is not lost. */}
+      <div hidden={showReport}>
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <div className="grid min-w-0 gap-6">
+            <Panel title={inspection.images.length > 1 ? 'Images' : 'Image'}>
+              {inspection.images.length === 0 ? (
+                <EmptyState title="This inspection has no image" />
+              ) : (
+                <div className="space-y-10">
+                  {inspection.images.map((image) => (
+                    <AnalysedImage
+                      key={image.id}
+                      image={image}
+                      analysis={analysis?.image_id === image.id ? analysis : null}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                    />
+                  ))}
+                </div>
+              )}
+            </Panel>
+            {analysis && (
+              <Panel title="Findings">
+                <FindingList analysis={analysis} selectedId={selectedId} onSelect={setSelectedId} />
+              </Panel>
+            )}
+            {inspection.images.map((image) => (
+              <Panel key={image.id} title="Image file">
+                <ImageFacts image={image} />
+              </Panel>
+            ))}
+          </div>
+          <div className="grid min-w-0 gap-6">
+            <AnalysisPanel inspectionId={inspection.id} query={query} />
+            {analysis && <AdvicePanel analysis={analysis} />}
+            <Panel title="Human review">
+              {latest?.status === 'running' ? (
+                <p className="text-sm text-muted">
+                  A review is possible when the analysis is finished.
+                </p>
+              ) : query.data ? (
+                <ReviewForm
+                  // A new result needs a new review, so earlier answers must not remain.
+                  key={analysis?.id ?? 'no analysis'}
+                  inspectionId={inspection.id}
+                  analysis={analysis}
                   onSelect={setSelectedId}
                 />
-              ))}
-            </div>
-          )}
-        </Panel>
-        {analysis && analysis.detections.length > 0 && (
-          <Panel title="Findings">
-            <FindingList analysis={analysis} selectedId={selectedId} onSelect={setSelectedId} />
-          </Panel>
-        )}
-        {inspection.images.map((image) => (
-          <Panel key={image.id} title="Image file">
-            <ImageFacts image={image} />
-          </Panel>
-        ))}
+              ) : (
+                <p className="text-sm text-muted">
+                  A review is possible when the analysis is loaded.
+                </p>
+              )}
+            </Panel>
+            <Panel title="Review history">
+              <ReviewHistory inspectionId={inspection.id} analyses={query.data?.items ?? []} />
+            </Panel>
+            <Details inspection={inspection} />
+          </div>
+        </div>
       </div>
-      <div className="grid min-w-0 gap-6">
-        <AnalysisPanel inspectionId={inspection.id} query={query} />
-        <Panel title="Human review">
-          {latest?.status === 'running' ? (
-            <p className="text-sm text-muted">
-              A review is possible when the analysis is finished.
-            </p>
-          ) : query.data ? (
-            <ReviewForm
-              // A new result needs a new review, so earlier answers must not remain.
-              key={analysis?.id ?? 'no analysis'}
-              inspectionId={inspection.id}
-              analysis={analysis}
-              onSelect={setSelectedId}
-            />
-          ) : (
-            <p className="text-sm text-muted">A review is possible when the analysis is loaded.</p>
-          )}
-        </Panel>
-        <Panel title="Review history">
-          <ReviewHistory inspectionId={inspection.id} analyses={query.data?.items ?? []} />
-        </Panel>
-        <Details inspection={inspection} />
-      </div>
-    </div>
+    </>
+  )
+}
+
+function ViewSwitch({ showReport }: { showReport: boolean }) {
+  const views = [
+    { address: '?', label: 'Inspection', isCurrent: !showReport },
+    { address: '?view=report', label: 'Report', isCurrent: showReport },
+  ]
+  return (
+    <nav aria-label="Views" className="mb-6 flex gap-1 border-b border-line print:hidden">
+      {views.map(({ address, label, isCurrent }) => (
+        <Link
+          key={label}
+          to={address}
+          aria-current={isCurrent ? 'page' : undefined}
+          className="-mb-px border-b-2 border-transparent px-4 py-3 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
   )
 }
 

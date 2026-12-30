@@ -35,6 +35,8 @@ Send a form (`multipart/form-data`):
 curl.exe -F target=steel_surface -F imaging_method=visual -F stage=incoming -F "image=@C:\path\to\plate.png" http://localhost:8000/api/v1/inspections
 ```
 
+Photos from the camera of the browser use this same request.
+
 20 MB means 20 x 1024 x 1024 bytes.
 
 ## List inspections

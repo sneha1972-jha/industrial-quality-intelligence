@@ -1,12 +1,11 @@
 # Steel surface defect model
 
 Finds and classifies ten kinds of defects in grayscale images of steel strips. This folder contains
-the data audit, training, evaluation and an offline prediction tool. The backend and frontend do
-not use it yet; that is Phase 6.
+the data audit, training, evaluation and an offline prediction tool. The
+[inference service](../inference/README.md) uses the trained model for the application.
 
-**Status:** the complete pipeline is tested, and the real dataset has been audited. **The model has
-not been trained yet**, because that needs a GPU. There are no accuracy results until somebody has
-run the notebook.
+**Status:** version 1.0.0 is trained and evaluated. It is an **experimental prototype, not ready for
+production**.
 
 | Document | Content |
 | --- | --- |
@@ -51,6 +50,42 @@ The results are in `MyDrive/iqip-steel-defects/runs/<run>/`:
 | `package/<run>-<version>/` | The finished model package |
 
 Free Colab sessions have a time limit, and a GPU is not always available.
+
+## Results of version 1.0.0
+
+Trained in Google Colab on a Tesla T4. Training stopped after epoch 18 of at most 24, because the
+validation result had not improved since epoch 12. The package contains the weights of epoch 12.
+
+| Measure on 363 test images with 503 defects | Value |
+| --- | --- |
+| mAP@0.50:0.95 / mAP@0.50 | 0.244 / 0.542 |
+| Precision / recall / F1 | 0.751 / 0.529 / 0.621 |
+| Correct / wrong / missed | 266 / 88 / 237 |
+
+Precision, recall and the counts use a score of at least 0.85, chosen on the validation images only.
+
+| Class | AP@0.50 | Precision | Recall | Known defects |
+| --- | --- | --- | --- | --- |
+| Punching hole | 0.963 | 0.940 | 0.940 | 50 |
+| Weld line | 0.957 | 0.938 | 0.974 | 77 |
+| Crescent gap | 0.926 | 0.800 | 1.000 | 40 |
+| Oil spot | 0.628 | 0.791 | 0.557 | 61 |
+| Water spot | 0.601 | 0.545 | 0.689 | 61 |
+| Waist folding | 0.516 | 0.692 | 0.429 | 21 |
+| Crease | 0.274 | 0.300 | 0.214 | 14 |
+| Inclusion | 0.268 | 0.474 | 0.220 | 41 |
+| Silk spot | 0.156 | 0.545 | 0.046 | 130 |
+| Rolled pit | 0.132 | 1.000 | 0.125 | 8 |
+
+What this means:
+
+- **The model misses almost half of all known defects.** It finds only 6 of 130 silk spots, 9 of 41
+  inclusions, 3 of 14 creases and 1 of 8 rolled pits. No findings therefore says very little.
+- It works well only for punching holes, weld lines and crescent gaps.
+- The images come from one production line, and none is free of defects. The rate of false alarms on
+  good steel is unknown.
+- Test results must not be used to change the threshold or the model. That would make them too
+  optimistic.
 
 ## Set up this computer
 

@@ -1,13 +1,15 @@
 import type { Detection, ModelKind } from '../../api/analyses'
 
 export const MODEL_KIND_LABELS: Record<ModelKind, string> = {
-  model: 'Trained model',
+  model: 'Trained model (experimental)',
   smoke_test: 'Smoke test',
   mock: 'Mock',
 }
 
-/** Shown wherever a result does not come from a trained model. */
-export const TEST_RESULT_WARNINGS: Record<Exclude<ModelKind, 'model'>, string> = {
+/** Shown with every result, because no model is approved for production yet. */
+export const RESULT_WARNINGS: Record<ModelKind, string> = {
+  model:
+    'Experimental model, not approved for production. It can miss defects and report false ones. A person must check the whole image.',
   mock: 'Mock result. These findings are invented to test the software and say nothing about this part.',
   smoke_test:
     'Smoke test result. This model was only created to test the software. Its findings mean nothing.',

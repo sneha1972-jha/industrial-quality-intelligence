@@ -164,7 +164,7 @@ it('says clearly that a mock result is not real, and can replace it', async () =
   )
 })
 
-it('shows the result of a real model without a warning', async () => {
+it('marks the result of a real model as experimental and final', async () => {
   open({
     can_start: false,
     items: [
@@ -177,8 +177,13 @@ it('shows the result of a real model without a warning', async () => {
   })
 
   expect(await screen.findByText('1 possible defect')).toBeInTheDocument()
-  expect(screen.getByText('Trained model')).toBeInTheDocument()
-  expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  expect(screen.getByText('Trained model (experimental)')).toBeInTheDocument()
+  // Next to the image and next to the summary
+  const warnings = screen.getAllByRole('note')
+  expect(warnings).toHaveLength(2)
+  for (const warning of warnings) {
+    expect(warning).toHaveTextContent('Experimental model, not approved for production')
+  }
   expect(screen.queryByRole('button', { name: /Replace|Start/ })).not.toBeInTheDocument()
 })
 

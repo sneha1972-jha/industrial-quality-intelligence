@@ -1,6 +1,6 @@
 # 0005: AI analysis and human review
 
-- Status: accepted. The trained model still has to be connected.
+- Status: accepted. The first trained model was connected on 2026-12-30.
 - Date: 2026-12-29
 
 ## Context
@@ -29,6 +29,7 @@ it, and nobody may mistake a test result for a real one.
 - Reviewer names are typed and not verified until login exists (Phase 7).
 - After a crash of the backend, an analysis stays "Processing" until the timeout plus one minute has
   passed. Then the page offers **Start again**.
+- On a two-core processor, one image took 23 to 104 seconds. The time limit is therefore 300 seconds.
 - The result of a trained model cannot be replaced. Analysing old inspections with a newer model needs
   a new decision.
 - Several backend processes would each analyse one image at a time.

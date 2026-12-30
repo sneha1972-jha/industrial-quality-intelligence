@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     database_url: SecretStr
     image_storage_dir: Path = Path("data/images")
     inference_url: str = "http://127.0.0.1:8100"
-    # A processor needs several seconds for one image, and longer if the computer is busy.
-    inference_timeout_seconds: float = Field(default=120, ge=1, le=600)
+    # A busy two-core processor needed up to 104 seconds for one image.
+    inference_timeout_seconds: float = Field(default=300, ge=1, le=600)
 
     @field_validator("cors_origins")
     @classmethod

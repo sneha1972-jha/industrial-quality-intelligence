@@ -41,7 +41,7 @@ Check http://127.0.0.1:8100/health. Press `Ctrl+C` to stop.
 | `INFERENCE_PORT` | `8100` | If you change it, also change `IQIP_INFERENCE_URL` of the backend |
 | `INFERENCE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
 
-`.env.example` selects `mock`, because no trained model exists in this repository.
+`.env.example` selects `mock`, because the weights of the trained model are not in this repository.
 
 **Mock mode invents its results.** They depend only on the checksum of the file, not on what the image
 shows. They are marked as `mock` in the service, the database and the application, with a model name
@@ -50,7 +50,9 @@ without a usable model, it answers `503 model_unavailable`.
 
 ## Connect the trained model
 
-Do this after the GPU training has finished and somebody has reviewed its evaluation report.
+The first trained model is `gc10-resnet50-1333` 1.0.0. The SHA-256 of its `model.pt` is
+`0d77dd63afe527e4d367b77d2d2cd0416a54c32b502f11e85b39250947aa7bf6`. Read its
+[results and limits](../ml/README.md#results-of-version-100) first.
 
 1. Create the model package as described in the [training guide](../ml/README.md). It is a folder with
    `model.pt`, `model.json` and `MODEL_CARD.md`.
@@ -68,11 +70,11 @@ Do this after the GPU training has finished and somebody has reviewed its evalua
    `reason` explains the problem.
 5. Analyse several images whose defects are known, in upright and turned form. Compare the boxes with
    the results of the `ml/` tools for the same files.
-6. If a processor needs longer than two minutes per image, raise `IQIP_INFERENCE_TIMEOUT_SECONDS`.
+6. If a processor needs longer than five minutes per image, raise `IQIP_INFERENCE_TIMEOUT_SECONDS`.
 
 Neither the backend, the database nor the frontend needs a change. Mock results can then be replaced on
-the page of each inspection with **Replace test result**. Until these steps are done, the application
-has **not** been tested with a trained model.
+the page of each inspection with **Replace test result**. After a change of the
+model, repeat these steps.
 
 ## Interface
 

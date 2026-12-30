@@ -67,6 +67,25 @@ it('says when the AI service only invents results', async () => {
   ).toBeInTheDocument()
 })
 
+it('names the trained model and calls it experimental', async () => {
+  const backend = startFakeBackend()
+  backend.overrides.set('/health/inference', () =>
+    Response.json({
+      status: 'ready',
+      model_kind: 'model',
+      model_name: 'gc10-resnet50-1333',
+      model_version: '1.0.0',
+    }),
+  )
+  renderApp('/')
+
+  expect(
+    await within(panel('System status')).findByText(
+      'Experimental model: gc10-resnet50-1333, version 1.0.0',
+    ),
+  ).toBeInTheDocument()
+})
+
 it.each([
   ['inference_unavailable', 'AI service unavailable'],
   ['model_unavailable', 'No AI model'],

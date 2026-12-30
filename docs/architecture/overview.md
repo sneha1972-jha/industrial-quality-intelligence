@@ -13,7 +13,8 @@ Browser: React ──HTTP/JSON──► Backend API: FastAPI ──► PostgreSQ
   [API guide](../api.md) and the [database guide](../database.md).
 - The [inference service](../../inference/README.md) uses the prediction code of the
   [`ml/` folder](../../ml/README.md). It knows neither the database nor the frontend.
-- **No trained model is connected yet.** Mock results are labelled in every part of the system.
+- The trained model `gc10-resnet50-1333` 1.0.0 is connected through local settings. It is
+  **experimental**, and every result says so. Mock results are labelled in every part of the system.
 
 An analysis runs in these steps:
 
@@ -80,8 +81,8 @@ Rules that keep the parts independent:
 | 2 | Foundation: backend, frontend, tests and CI |
 | 3 | Inspection backend: database, uploads and image storage |
 | 4 | Inspection interface: dashboard, list, creation and detail pages |
-| 5 | Steel defect model: dataset checks, training and evaluation. **Pipeline done, GPU training open** |
-| 6 | Inference service, backend integration, defect overlay and review. **Trained model open** |
+| 5 | Steel defect model: dataset checks, training and evaluation. **First version is a prototype** |
+| 6 | Inference service, backend integration, defect overlay and review |
 | 7 | Hardening: login, roles, audit trail, Docker and monitoring |
 | 8 | Weld and casting models |
 | 9 | Advanced radiographic inspection |

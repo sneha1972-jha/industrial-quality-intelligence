@@ -8,6 +8,7 @@ import { primaryButton, secondaryButton } from '../../components/styles'
 import { Warning } from '../../components/Warning'
 import { formatCount, formatDateTimeWithZone } from '../../format'
 import { useQueryError } from '../../hooks/useQueryError'
+import { useCan } from '../auth/session'
 import { Fact, FactList } from '../inspections/FactList'
 import { analysisErrorMessage, formatScore, MODEL_KIND_LABELS, RESULT_WARNINGS } from './labels'
 import { useStartAnalysis } from './queries'
@@ -36,6 +37,7 @@ export function AnalysisPanel({ inspectionId, query }: AnalysisPanelProps) {
 
 function Content({ inspectionId, list }: { inspectionId: string; list: AnalysisList }) {
   const start = useStartAnalysis(inspectionId)
+  const mayStart = useCan('analysis:start')
   const latest = list.items[0]
 
   if (!list.supported) {
@@ -47,7 +49,8 @@ function Content({ inspectionId, list }: { inspectionId: string; list: AnalysisL
   }
 
   const button = (label: string, className: string, replaces: string | null = null) =>
-    list.can_start && (
+    list.can_start &&
+    mayStart && (
       <button
         type="button"
         // Not disabled, because that would lose keyboard focus.

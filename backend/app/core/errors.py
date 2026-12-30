@@ -23,8 +23,10 @@ logger = logging.getLogger(__name__)
 class ApiError(HTTPException):
     """An expected problem, with a message that is safe to show to the client."""
 
-    def __init__(self, status_code: int, code: str, detail: str) -> None:
-        super().__init__(status_code=status_code, detail=detail)
+    def __init__(
+        self, status_code: int, code: str, detail: str, headers: dict[str, str] | None = None
+    ) -> None:
+        super().__init__(status_code=status_code, detail=detail, headers=headers)
         self.code = code
 
 

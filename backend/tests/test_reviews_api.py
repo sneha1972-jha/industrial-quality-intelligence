@@ -17,7 +17,6 @@ def review(client: TestClient, address: str, **changes: Any) -> Response:
     body = {
         "request_id": str(uuid4()),
         "analysis_id": None,
-        "reviewer": "Test Person",
         "decision": "accepted",
     }
     return client.post(f"{address}/reviews", json={**body, **changes})
@@ -46,7 +45,6 @@ def test_a_review_stores_the_decision_and_every_verdict(
         database_client,
         address,
         analysis_id=analysis["id"],
-        reviewer="  Test Person ",
         decision="needs_follow_up",
         notes=" Measure the depth.\r\nThen decide. ",
         findings=findings,
@@ -55,6 +53,7 @@ def test_a_review_stores_the_decision_and_every_verdict(
     assert response.status_code == 201
     body = response.json()
     assert body["reviewer"] == "Test Person"
+    assert body["reviewer_username"] == "test.person"
     assert body["notes"] == "Measure the depth.\nThen decide."
     assert body["analysis_id"] == analysis["id"]
     assert sorted(body["findings"], key=str) == sorted(findings, key=str)
@@ -157,9 +156,7 @@ def test_a_review_must_refer_to_the_newest_result(
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("reviewer", "   "),
-        ("reviewer", "x" * 101),
-        ("reviewer", "a\nb"),
+        ("reviewer", "Somebody Else"),  # only the account decides who the reviewer is
         ("decision", "pass"),
         ("notes", "x" * 2001),
         ("notes", "bad\0value"),

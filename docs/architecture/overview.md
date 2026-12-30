@@ -1,9 +1,10 @@
 # Architecture overview
 
-## Current state (Phase 6)
+## Current state (Phase 8)
 
 ```text
-Browser: React ──HTTP/JSON──► Backend API: FastAPI ──► PostgreSQL (inspections, results, reviews)
+Browser: React ──HTTP/JSON──► Backend API: FastAPI ──► PostgreSQL (inspections, results, reviews,
+                                   │          │        accounts, sessions, audit log)
                                    │          └──────► data/images/ (original files)
                                    ▼ image bytes, only on this computer
                               Inference service ──► model package (files, not in Git)
@@ -25,7 +26,15 @@ An analysis runs in these steps:
    model in one step. Every failure is saved with a reason.
 4. A person reviews the findings and decides about the part. The AI never does.
 
-- Without authentication, the platform must only run on a developer's own machine.
+Every request passes these checks in the backend:
+
+1. The `Host` and `Origin` headers must be allowed, and a session cookie must exist.
+2. The session must be valid, and the account active. Roles are read again for each request.
+3. The endpoint names one permission, which one of the roles must include.
+4. Important actions write an entry to the audit log in the same transaction.
+
+See [decision 0007](../decisions/0007-accounts-and-security.md). HTTPS and a deployment do not exist yet,
+so the platform must still run on one computer only.
 
 ### Backend structure
 
@@ -33,10 +42,11 @@ An analysis runs in these steps:
 | --- | --- |
 | `api/` | Addresses, inputs and outputs |
 | `schemas/` | Format of requests and responses |
-| `services/` | Rules: image checks, inspections, analyses and reviews |
+| `services/` | Rules: image checks, inspections, analyses, reviews, reports, accounts and audit log |
 | `integrations/` | Image files and the inference service |
 | `db/` | Tables, connections and sessions |
-| `core/` | Settings, logging, errors and request checks |
+| `core/` | Settings, logging, errors, request checks, permissions and password hashing |
+| `manage.py` | Commands for the first administrator and lost passwords |
 
 ### Frontend structure
 
@@ -44,6 +54,8 @@ An analysis runs in these steps:
 | --- | --- |
 | `api/` | Requests, response types and checks, error messages |
 | `pages/` | One component per address, listed in `routes.tsx` |
+| `features/auth/` | Login, own password, and which parts a person may see |
+| `features/users/`, `features/audit/` | Account management and audit log |
 | `features/inspections/` | List, filters, pagination, details, cache keys |
 | `features/create-inspection/` | Form, image checks and upload |
 | `features/analysis/` | Analysis status, boxes on the image, finding details |
@@ -52,7 +64,7 @@ An analysis runs in these steps:
 | `features/health/` | Backend, database and AI service status |
 | `components/`, `hooks/` | Parts shared by several features |
 
-A feature may use `api/`, `components/`, `hooks/` the shared parts of `inspections/`, and `review/` may use
+A feature may use `api/`, `components/`, `hooks/`, `auth/`, the shared parts of `inspections/`, and `review/` may use
 the labels of `analysis/`.
 
 ## Approved target
@@ -76,13 +88,13 @@ Rules that keep the parts independent:
 
 ## Camera, guidance and report
 
-These parts exist only in the frontend and use the documented API:
+These parts are mostly in the frontend and use the documented API:
 
 | Part | Task |
 | --- | --- |
 | `features/camera/` | Takes one photo and hands it over as a file. The upload does not know the difference. |
 | `features/guidance/` | Versioned advisory texts for each defect class. No connection to the model or to reviews. |
-| `features/report/` | Shows stored data and guidance as a printable document. Changes nothing. |
+| `features/report/` | Shows the report of the backend and guidance as a printable document. The backend records its creation and export. |
 
 The report keeps three sources apart: the AI model, the rule set and people. See
 [decision 0006](../decisions/0006-camera-and-report.md).
@@ -97,6 +109,10 @@ The report keeps three sources apart: the AI model, the rule set and people. See
 | 5 | Steel defect model: dataset checks, training and evaluation. **First version is a prototype** |
 | 6 | Inference service, backend integration, defect overlay and review |
 | 7 | Camera, evidence of every finding, advisory guidance and printable report |
-| 8 | Hardening: login, roles, audit trail, Docker and monitoring |
-| 9 | Weld and casting models |
-| 10 | Advanced radiographic inspection |
+| 8 | Authentication and security: login, roles, account management and audit log |
+| 9 | Batches and production traceability, several images per inspection |
+| 10 | Quality analytics |
+| 11 | Cloud and enterprise deployment, with HTTPS and monitoring |
+| 12 | Advanced AI: calibration, reviewed training data, model registry, further materials and methods |
+
+Each phase starts only after the one before it was reviewed and merged.

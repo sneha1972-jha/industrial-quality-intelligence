@@ -42,6 +42,8 @@ Then set both database addresses in `.env`, as described in the [README](../READ
 inspections 1 ───< images
 inspections 1 ───< analyses 1 ───< detections
 inspections 1 ───< reviews  1 ───< review_findings >─── 1 detections
+users       1 ───< user_roles, user_sessions
+users       1 ───< inspections (created_by_id), reviews (reviewer_id), audit_events (optional)
 ```
 
 | `inspections` | Meaning |
@@ -53,6 +55,7 @@ inspections 1 ───< reviews  1 ───< review_findings >─── 1 dete
 | `batch_reference` | Optional, up to 100 characters |
 | `status` | `pending`, `processing`, `completed` or `failed`. Progress of the newest analysis, not a quality decision. |
 | `review_status` | `not_reviewed`, `accepted`, `rejected` or `needs_follow_up`. Copy of the newest human decision about the newest result. |
+| `created_by_id` | The account, or empty for inspections from before Phase 8 |
 | `created_at`, `updated_at` | Time with time zone, returned in UTC |
 
 | `images` | Meaning |
@@ -89,10 +92,19 @@ so the upright image can have swapped sides.
 | --- | --- |
 | `request_id` | Unique, so that a repeated request is saved once |
 | `analysis_id` | The result that the person saw, or empty |
-| `reviewer` | Typed name, not verified |
+| `reviewer` | Name at the time of the review |
+| `reviewer_id` | The account. Empty for reviews from before Phase 8, whose name was typed and not verified. |
 | `decision`, `notes`, `created_at` | The decision |
 
 `review_findings` holds the `verdict` for each detection: `confirmed`, `rejected` or `flagged`.
+
+| Accounts and security (migration `0003`) | Meaning |
+| --- | --- |
+| `users` | User name, full name, Argon2id hash of the password. Accounts are blocked, never deleted. |
+| `user_roles` | One row for each role of a person |
+| `user_sessions` | SHA-256 of the session token and the times. Never the token itself. |
+| `login_attempts` | Failed logins of the last minutes, to slow down guessing |
+| `audit_events` | Who did what, and when. A trigger refuses `UPDATE`, `DELETE` and `TRUNCATE`. |
 
 Model weights are never stored in PostgreSQL. `model_sha256` identifies the exact file.
 
@@ -109,11 +121,13 @@ Run these commands from `backend/`. They change the `iqip` database named in `.e
 | `.\.venv\Scripts\python.exe -m alembic upgrade head --sql` | Print the SQL without running it |
 
 **`alembic downgrade` can delete tables and their data.** Do not use it on `iqip` without a backup.
+Going back from `0003` deletes all accounts and the complete audit log. The
+[runbook](runbooks/accounts-and-security.md) contains the backup command and the update steps.
 
 To change the tables:
 
 1. Edit `app/db/models.py`.
-2. Create a draft: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate --rev-id 0003 -m "describe the change"`.
+2. Create a draft: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate --rev-id 0004 -m "describe the change"`.
 3. Review and correct the draft. Alembic does not notice changed `CHECK` constraints, so a new
    allowed value, such as another inspection target, must be added by hand.
 4. Run the tests, which apply, reverse and compare the migrations.

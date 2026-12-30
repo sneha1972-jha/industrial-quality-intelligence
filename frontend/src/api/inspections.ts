@@ -128,6 +128,7 @@ export function createInspection(
     })
     request.addEventListener('error', () => reject(new TypeError('The upload was interrupted')))
     request.open('POST', `${apiBaseUrl}/api/v1/inspections`)
+    request.withCredentials = true
     request.send(form)
   })
 }

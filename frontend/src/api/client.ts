@@ -69,19 +69,36 @@ export function readResponse<T>(
   return body
 }
 
-/** Send data to the backend and check the answer. */
-export async function postJson<T>(
+type Method = 'POST' | 'PATCH'
+
+function send(method: Method, path: string, body: unknown): Promise<Response> {
+  return fetch(`${apiBaseUrl}${path}`, {
+    method,
+    // Sends the session cookie. Scripts cannot read it, and the backend checks the website.
+    credentials: 'include',
+    ...(body !== null && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+}
+
+/** Send data to the backend and check the answer. `null` sends no data. */
+export async function sendJson<T>(
+  method: Method,
   path: string,
   body: unknown,
   isExpected: (value: unknown) => value is T,
 ): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15_000),
-  })
+  const response = await send(method, path, body)
   return readResponse(response.status, await response.text(), isExpected)
+}
+
+/** For requests that the backend answers with an empty response. */
+export async function sendWithoutAnswer(method: Method, path: string): Promise<void> {
+  const response = await send(method, path, null)
+  if (!response.ok) throw toApiError(response.status, parseJson(await response.text()))
 }
 
 interface GetOptions {
@@ -96,6 +113,7 @@ export async function getJson<T>(
   { signal, timeoutMs = 15_000 }: GetOptions,
 ): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, {
+    credentials: 'include',
     // Stop when the component goes away or the backend takes too long.
     signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
   })

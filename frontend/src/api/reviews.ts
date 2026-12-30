@@ -1,5 +1,5 @@
 /** Decisions of people. The types mirror backend/app/schemas/reviews.py. */
-import { getJson, isRecord, postJson } from './client'
+import { getJson, isRecord, sendJson } from './client'
 import { isDate, isOneOf } from './inspectionTypes'
 
 export const DECISIONS = ['accepted', 'rejected', 'needs_follow_up'] as const
@@ -16,7 +16,6 @@ export interface Finding {
 export interface NewReview {
   /** The result that the person saw, or null if there is none. */
   analysis_id: string | null
-  reviewer: string
   decision: Decision
   notes: string | null
   findings: Finding[]
@@ -24,6 +23,10 @@ export interface NewReview {
 
 export interface Review extends NewReview {
   id: string
+  /** The name at the time of the review */
+  reviewer: string
+  /** The account of the reviewer. Null for old reviews, whose name was typed and not verified. */
+  reviewer_username: string | null
   created_at: string
 }
 
@@ -38,6 +41,7 @@ function isReview(value: unknown): value is Review {
     typeof value.id === 'string' &&
     (value.analysis_id === null || typeof value.analysis_id === 'string') &&
     typeof value.reviewer === 'string' &&
+    (value.reviewer_username === null || typeof value.reviewer_username === 'string') &&
     isOneOf(DECISIONS, value.decision) &&
     (value.notes === null || typeof value.notes === 'string') &&
     isDate(value.created_at) &&
@@ -49,7 +53,7 @@ function isReview(value: unknown): value is Review {
   )
 }
 
-function isReviewList(value: unknown): value is ReviewList {
+export function isReviewList(value: unknown): value is ReviewList {
   return isRecord(value) && Array.isArray(value.items) && value.items.every(isReview)
 }
 
@@ -66,5 +70,5 @@ export function createReview(
   requestId: string,
   review: NewReview,
 ): Promise<Review> {
-  return postJson(path(inspectionId), { request_id: requestId, ...review }, isReview)
+  return sendJson('POST', path(inspectionId), { request_id: requestId, ...review }, isReview)
 }

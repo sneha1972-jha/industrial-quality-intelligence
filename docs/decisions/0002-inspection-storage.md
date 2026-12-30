@@ -26,6 +26,8 @@ evidence, so they must stay unchanged and must not be lost.
 
 ## Security without a login
 
+*Since Phase 8, [decision 0007](0007-accounts-and-security.md) adds accounts. The rules below still apply.*
+
 There is no login until Phase 8, so everything stays on one computer:
 
 - The settings accept only a PostgreSQL server on this computer, and never the `postgres` role.

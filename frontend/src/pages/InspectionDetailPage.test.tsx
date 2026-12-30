@@ -43,9 +43,12 @@ it('offers no way to edit or delete, and no analysis of a weld', async () => {
   renderApp(`/inspections/${inspection.id}`)
   await screen.findByRole('heading', { name: 'Details' })
 
-  // The only possible action is a human review.
+  // The only possible action for the inspection is a human review.
   await screen.findByText(/The AI model only knows photographs of steel surfaces/)
-  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Save review'])
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Log out',
+    'Save review',
+  ])
 })
 
 it('keeps the facts visible when the image is unavailable, and can load it again', async () => {

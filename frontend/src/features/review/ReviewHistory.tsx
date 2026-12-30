@@ -4,7 +4,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { LoadingState } from '../../components/LoadingState'
 import { formatDateTimeWithZone } from '../../format'
 import { useQueryError } from '../../hooks/useQueryError'
-import { DECISION_RESULTS, VERDICT_RESULTS } from './labels'
+import { DECISION_RESULTS, reviewerOf, VERDICT_RESULTS } from './labels'
 import { useReviews } from './queries'
 
 interface ReviewHistoryProps {
@@ -59,7 +59,7 @@ function Entry({ review, analysis }: { review: Review; analysis: Analysis | unde
     <li className="space-y-1 py-4 text-sm first:pt-0 last:pb-0">
       <p className="font-medium">{DECISION_RESULTS[review.decision]}</p>
       <p className="text-muted [overflow-wrap:anywhere]">
-        {review.reviewer},{' '}
+        {reviewerOf(review)},{' '}
         <time dateTime={review.created_at}>{formatDateTimeWithZone(review.created_at)}</time>
       </p>
       {counts.length > 0 && (

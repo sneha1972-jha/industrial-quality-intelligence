@@ -1,5 +1,5 @@
 /** AI analyses. The types mirror backend/app/schemas/analyses.py. */
-import { getJson, isRecord, postJson } from './client'
+import { getJson, isRecord, sendJson } from './client'
 import { isDate, isOneOf } from './inspectionTypes'
 
 export const ANALYSIS_STATUSES = ['running', 'succeeded', 'failed'] as const
@@ -105,7 +105,7 @@ export function isAnalysis(value: unknown): value is Analysis {
   )
 }
 
-function isAnalysisList(value: unknown): value is AnalysisList {
+export function isAnalysisList(value: unknown): value is AnalysisList {
   return (
     isRecord(value) &&
     typeof value.supported === 'boolean' &&
@@ -124,5 +124,5 @@ export function fetchAnalyses(inspectionId: string, signal: AbortSignal): Promis
 
 /** Start an analysis. A mock or smoke test result is only replaced if it is named. */
 export function startAnalysis(inspectionId: string, replaces: string | null): Promise<Analysis> {
-  return postJson(path(inspectionId), { replaces_analysis_id: replaces }, isAnalysis)
+  return sendJson('POST', path(inspectionId), { replaces_analysis_id: replaces }, isAnalysis)
 }

@@ -8,7 +8,6 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.inspection_types import FindingVerdict, ReviewDecision
-from app.schemas.inspections import reject_control_characters
 
 
 def check_notes(value: str) -> str:
@@ -33,11 +32,6 @@ class ReviewRequest(BaseModel):
     request_id: UUID
     # The analysis that the person saw, or null if there is no result.
     analysis_id: UUID | None
-    reviewer: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
-        AfterValidator(reject_control_characters),
-    ]
     decision: ReviewDecision
     notes: (
         Annotated[
@@ -62,7 +56,10 @@ class ReviewResponse(BaseModel):
 
     id: UUID
     analysis_id: UUID | None
+    # The name at the time of the review
     reviewer: str
+    # The account that made the review. Null for old reviews, whose name was typed and not verified.
+    reviewer_username: str | None
     decision: ReviewDecision
     notes: str | None
     created_at: datetime

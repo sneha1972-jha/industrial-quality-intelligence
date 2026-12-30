@@ -1,11 +1,11 @@
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import type { InspectionFilters } from '../api/inspections'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorState } from '../components/ErrorState'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
-import { primaryButton, secondaryButton, textLink } from '../components/styles'
+import { secondaryButton } from '../components/styles'
 import { FilterBar } from '../features/inspections/FilterBar'
 import { InspectionTable } from '../features/inspections/InspectionTable'
 import {
@@ -13,6 +13,7 @@ import {
   readListLocation,
   writeListLocation,
 } from '../features/inspections/listLocation'
+import { NewInspectionLink } from '../features/inspections/NewInspectionLink'
 import { Pagination } from '../features/inspections/Pagination'
 import { useInspectionList } from '../features/inspections/queries'
 import { formatCount } from '../format'
@@ -30,15 +31,7 @@ export function InspectionListPage() {
 
   return (
     <>
-      <PageHeader
-        title="Inspections"
-        description="Newest first"
-        action={
-          <Link to="/inspections/new" className={primaryButton}>
-            New inspection
-          </Link>
-        }
-      />
+      <PageHeader title="Inspections" description="Newest first" action={<NewInspectionLink />} />
       <FilterBar filters={filters} onChange={applyFilters} />
       <Results filters={filters} page={page} onOpenPage={openPage} />
     </>
@@ -70,9 +63,7 @@ function Results({ filters, page, onOpenPage }: ResultsProps) {
       </EmptyState>
     ) : (
       <EmptyState title="No inspections yet">
-        <Link to="/inspections/new" className={textLink}>
-          Create the first inspection
-        </Link>
+        <NewInspectionLink isFirst />
       </EmptyState>
     )
   }

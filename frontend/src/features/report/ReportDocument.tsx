@@ -1,7 +1,8 @@
-import { type Ref, useState } from 'react'
+import type { Ref } from 'react'
 
 import type { AnalysisList, SucceededAnalysis } from '../../api/analyses'
 import type { Inspection } from '../../api/inspectionTypes'
+import type { Report } from '../../api/reports'
 import type { Review } from '../../api/reviews'
 import { Warning } from '../../components/Warning'
 import { formatCount, formatDateTimeWithZone } from '../../format'
@@ -32,21 +33,13 @@ import { ReportSection } from './ReportSection'
 
 interface ReportDocumentProps {
   ref: Ref<HTMLElement>
-  reference: string
-  inspection: Inspection
-  analyses: AnalysisList
-  reviews: Review[]
+  report: Report
 }
 
 /** The report itself. It only shows stored data and the rule set, and changes nothing. */
-export function ReportDocument({
-  ref,
-  reference,
-  inspection,
-  analyses,
-  reviews,
-}: ReportDocumentProps) {
-  const [createdAt] = useState(() => new Date().toISOString())
+export function ReportDocument({ ref, report }: ReportDocumentProps) {
+  const { reference, inspection, analyses } = report
+  const reviews = report.reviews.items
   const latest = analyses.items[0]
   const analysis = latest?.status === 'succeeded' ? latest : null
 
@@ -75,10 +68,12 @@ export function ReportDocument({
           </Fact>
           <Fact name="Batch reference">{inspection.batch_reference ?? 'None'}</Fact>
           <Fact name="Inspection date">{formatDateTimeWithZone(inspection.created_at)}</Fact>
+          <Fact name="Inspected by">{inspection.created_by ?? 'Not recorded'}</Fact>
           <Fact name="Target">{TARGET_LABELS[inspection.target]}</Fact>
           <Fact name="Imaging method">{IMAGING_METHOD_LABELS[inspection.imaging_method]}</Fact>
           <Fact name="Inspection stage">{STAGE_LABELS[inspection.stage]}</Fact>
-          <Fact name="Report created">{formatDateTimeWithZone(createdAt)}</Fact>
+          <Fact name="Report created">{formatDateTimeWithZone(report.created_at)}</Fact>
+          <Fact name="Created by">{report.created_by}</Fact>
         </FactList>
       </ReportSection>
 

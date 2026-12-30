@@ -199,13 +199,13 @@ it('shows advice next to the review without answering it', async () => {
   open({ items: [makeAnalysis(inspection)] })
   const advice = await screen.findByRole('region', { name: 'Advisory guidance' })
 
-  expect(advice).toHaveTextContent('From the versioned rule set 1.0.0, not from the AI model')
+  expect(advice).toHaveTextContent('From the versioned rule set 1.0.1, not from the AI model')
   expect(advice).toHaveTextContent('Hold for qualified human review')
   expect(advice).toHaveTextContent('may disagree')
   expect(advice).toHaveTextContent('Your decision is recorded separately')
   expect(within(advice).getAllByRole('group')).toHaveLength(2)
   for (const option of screen.getAllByRole('radio')) expect(option).not.toBeChecked()
-  expect(screen.getByLabelText('Your name')).toHaveAccessibleDescription(/nobody verifies it/)
+  expect(screen.getByText(/The decision is saved under your name/)).toBeInTheDocument()
 })
 
 it('says clearly that a mock result is not real, and can replace it', async () => {

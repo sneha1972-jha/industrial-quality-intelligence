@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 
 from app.api.v1.dependencies import StorageDependency, document_errors
+from app.api.v1.security import InspectionCreator, InspectionReader
 from app.core.inspection_types import (
     ImagingMethod,
     InspectionStage,
@@ -27,13 +28,14 @@ router = APIRouter(prefix="/inspections", tags=["inspections"])
 @router.post(
     "",
     status_code=201,
-    responses=document_errors(400, 403, 413, 415, 422, 503),
+    responses=document_errors(400, 401, 403, 413, 415, 422, 503),
     max_body_size=MAX_REQUEST_BYTES,  # counted while the upload arrives
     form_limits={"max_files": 1, "max_fields": 10},
 )
 def create_inspection(
     response: Response,
     session: SessionDependency,
+    account: InspectionCreator,
     storage: StorageDependency,
     target: Annotated[InspectionTarget, Form()],
     imaging_method: Annotated[ImagingMethod, Form()],
@@ -48,14 +50,17 @@ def create_inspection(
         stage=stage,
         batch_reference=batch_reference or None,
     )
-    inspection = service.create_inspection(session, storage, details, image.file, image.filename)
+    inspection = service.create_inspection(
+        session, storage, account.actor, details, image.file, image.filename
+    )
     response.headers["Location"] = f"/api/v1/inspections/{inspection.id}"
     return InspectionResponse.model_validate(inspection)
 
 
-@router.get("", responses=document_errors(422, 503))
+@router.get("", responses=document_errors(401, 403, 422, 503))
 def list_inspections(
     session: SessionDependency,
+    _account: InspectionReader,
     target: InspectionTarget | None = None,
     imaging_method: ImagingMethod | None = None,
     stage: InspectionStage | None = None,
@@ -83,6 +88,8 @@ def list_inspections(
     )
 
 
-@router.get("/{inspection_id}", responses=document_errors(404, 422, 503))
-def get_inspection(inspection_id: UUID, session: SessionDependency) -> InspectionResponse:
+@router.get("/{inspection_id}", responses=document_errors(401, 403, 404, 422, 503))
+def get_inspection(
+    inspection_id: UUID, session: SessionDependency, _account: InspectionReader
+) -> InspectionResponse:
     return InspectionResponse.model_validate(service.get_inspection(session, inspection_id))

@@ -2,7 +2,7 @@ import type { Analysis } from '../../api/analyses'
 import type { Review } from '../../api/reviews'
 import { formatDateTimeWithZone } from '../../format'
 import { Fact, FactList } from '../inspections/FactList'
-import { DECISION_RESULTS } from '../review/labels'
+import { DECISION_RESULTS, reviewerOf } from '../review/labels'
 import { ReviewEntries } from '../review/ReviewHistory'
 
 interface HumanDecisionProps {
@@ -21,7 +21,7 @@ export function HumanDecision({ reviews, analyses, analysisId }: HumanDecisionPr
         <>
           <FactList>
             <Fact name="Current decision">{DECISION_RESULTS[latest.decision]}</Fact>
-            <Fact name="Reviewer">{latest.reviewer} (typed name, not verified)</Fact>
+            <Fact name="Reviewer">{reviewerOf(latest)}</Fact>
             <Fact name="Reviewed">{formatDateTimeWithZone(latest.created_at)}</Fact>
           </FactList>
           {latest.analysis_id !== analysisId && (

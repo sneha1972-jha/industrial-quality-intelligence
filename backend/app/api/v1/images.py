@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 from app.api.v1.dependencies import StorageDependency, document_errors
+from app.api.v1.security import InspectionReader
 from app.core.errors import ApiError
 from app.db.session import SessionDependency
 from app.services import inspections as service
@@ -19,10 +20,13 @@ router = APIRouter(prefix="/images", tags=["images"])
 @router.get(
     "/{image_id}/content",
     response_class=FileResponse,
-    responses=document_errors(404, 422, 500, 503),
+    responses=document_errors(401, 403, 404, 422, 500, 503),
 )
 def get_image_content(
-    image_id: UUID, session: SessionDependency, storage: StorageDependency
+    image_id: UUID,
+    session: SessionDependency,
+    _account: InspectionReader,
+    storage: StorageDependency,
 ) -> FileResponse:
     """Return the original image, byte for byte."""
     image = service.get_image(session, image_id)
@@ -35,10 +39,4 @@ def get_image_content(
         media_type=image.media_type,
         filename=image.original_filename,
         content_disposition_type="inline",
-        headers={
-            # The browser must trust our media type instead of guessing from the content.
-            "X-Content-Type-Options": "nosniff",
-            # Other websites must not embed inspection images.
-            "Cross-Origin-Resource-Policy": "same-site",
-        },
     )

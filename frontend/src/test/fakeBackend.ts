@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 
+import type { Account } from '../api/accounts'
 import type { AnalysisList, Detection, SucceededAnalysis } from '../api/analyses'
 import type { Inspection } from '../api/inspectionTypes'
 import type { Review } from '../api/reviews'
@@ -15,6 +16,7 @@ export function makeInspection(number: number, changes: Partial<Inspection> = {}
     batch_reference: `HEAT-${number}`,
     status: 'pending',
     review_status: 'not_reviewed',
+    created_by: 'Ines Inspector',
     created_at: '2026-12-27T10:00:00Z',
     updated_at: '2026-12-27T10:00:00Z',
     images: [
@@ -84,6 +86,27 @@ export function makeAnalysis(
   }
 }
 
+/** A person with every role. Tests about permissions use fewer. */
+export function makeAccount(changes: Partial<Account> = {}): Account {
+  return {
+    username: 'test.person',
+    full_name: 'Test Person',
+    roles: ['inspector', 'quality_reviewer', 'quality_manager', 'administrator'],
+    permissions: [
+      'inspection:read',
+      'inspection:create',
+      'analysis:start',
+      'review:read',
+      'review:create',
+      'report:create',
+      'user:manage',
+      'audit:read',
+    ],
+    must_change_password: false,
+    ...changes,
+  }
+}
+
 export const apiError = (status: number, code: string, detail: string, errors?: unknown) =>
   Response.json({ detail, code, errors }, { status })
 
@@ -93,16 +116,27 @@ type Responder = (url: URL, init?: RequestInit) => Response | Promise<Response>
  * Replaces the network with a small copy of the documented API (docs/api.md).
  * The real API client, cache and pages run. `overrides` replaces the answer for a path.
  */
+/** The session of the newest fake backend. */
+let currentSession: { account: Account | null } | undefined
+export const loggedInAccount = () => currentSession?.account
+
 export function startFakeBackend(inspections: Inspection[] = []) {
   const overrides = new Map<string, Responder>()
 
   const analyses = new Map<string, AnalysisList>()
   const reviews = new Map<string, Review[]>()
+  const session = { account: makeAccount() as Account | null }
+  currentSession = session
 
   function respond(url: URL, init?: RequestInit): Response | Promise<Response> {
     const override = overrides.get(url.pathname)
     if (override) return override(url, init)
 
+    if (url.pathname === '/api/v1/auth/me') {
+      return session.account
+        ? Response.json(session.account)
+        : apiError(401, 'not_authenticated', 'Log in to continue')
+    }
     if (url.pathname === '/health') {
       return Response.json({ status: 'ok', service: 'IQIP API', version: '0.1.0' })
     }
@@ -117,15 +151,24 @@ export function startFakeBackend(inspections: Inspection[] = []) {
         model_version: '0.0.0-mock',
       })
     }
-    const [, owner = '', part] = /^\/api\/v1\/inspections\/(.+)\/(.+)$/.exec(url.pathname) ?? []
-    if (part === 'analyses') {
-      const target = inspections.find(({ id }) => id === owner)?.target
-      const supported = target === 'steel_surface'
-      return Response.json(analyses.get(owner) ?? { supported, can_start: supported, items: [] })
+    const [, owner = '', part] = /^\/api\/v1\/inspections\/([^/]+)\/(.+)$/.exec(url.pathname) ?? []
+    const inspection = inspections.find(({ id }) => id === owner)
+    const supported = inspection?.target === 'steel_surface'
+    const analysisList = analyses.get(owner) ?? { supported, can_start: supported, items: [] }
+    const reviewList = { items: reviews.get(owner) ?? [] }
+    if (part === 'analyses') return Response.json(analysisList)
+    if (part === 'reviews') return Response.json(reviewList)
+    if (part === 'reports') {
+      return Response.json({
+        reference: 'IQIP-0001AAAA-ANALYSIS-R0',
+        created_at: '2026-12-30T10:00:00Z',
+        created_by: 'Rita Reporter',
+        inspection,
+        analyses: analysisList,
+        reviews: reviewList,
+      })
     }
-    if (part === 'reviews') {
-      return Response.json({ items: reviews.get(owner) ?? [] })
-    }
+    if (part === 'reports/exports') return Response.json(JSON.parse(String(init?.body)))
     if (url.pathname === '/api/v1/inspections') {
       const { limit, offset, ...filters } = Object.fromEntries(url.searchParams)
       const matches = inspections.filter((inspection) =>
@@ -160,8 +203,8 @@ export function startFakeBackend(inspections: Inspection[] = []) {
   const sent = (path: string) =>
     fetchMock.mock.calls
       .filter(([input, init]) => init?.method === 'POST' && String(input).endsWith(path))
-      .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>)
-  return { inspections, overrides, analyses, reviews, requests, sent }
+      .map(([, init]) => JSON.parse(String(init?.body ?? 'null')) as Record<string, unknown>)
+  return { inspections, overrides, analyses, reviews, session, requests, sent }
 }
 
 /** Stands in for XMLHttpRequest, so that tests decide how an upload proceeds. */
@@ -170,6 +213,7 @@ export class FakeUpload {
 
   status = 0
   responseText = ''
+  withCredentials = false
   address = ''
   form = new FormData()
   readonly upload = new EventTarget()

@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.audit_actions import AuditAction
 from app.core.errors import ApiError
 from app.core.inspection_types import (
     ImagingMethod,
@@ -19,6 +20,7 @@ from app.core.inspection_types import (
 )
 from app.db.models import Image, Inspection
 from app.integrations.image_storage import LocalImageStorage
+from app.services.audit import Actor, record
 from app.services.image_validation import inspect_image
 
 logger = logging.getLogger(__name__)
@@ -68,6 +70,7 @@ def clean_filename(filename: str | None) -> str:
 def create_inspection(
     session: Session,
     storage: LocalImageStorage,
+    actor: Actor,
     details: InspectionDetails,
     file: BinaryIO,
     filename: str | None,
@@ -83,6 +86,7 @@ def create_inspection(
         stage=details.stage,
         batch_reference=details.batch_reference,
         status=InspectionStatus.PENDING,
+        created_by_id=actor.user_id,
         images=[
             Image(
                 id=image_id,
@@ -98,6 +102,16 @@ def create_inspection(
     )
     try:
         session.add(inspection)
+        session.flush()
+        record(session, AuditAction.INSPECTION_CREATED, actor, inspection.id)
+        record(
+            session,
+            AuditAction.IMAGE_UPLOADED,
+            actor,
+            inspection.id,
+            image_id=str(image_id),
+            sha256=facts.sha256,
+        )
         session.flush()  # sends the rows, but nothing is permanent yet
     except Exception:
         storage.delete(storage_key)

@@ -9,12 +9,7 @@ import { Warning } from '../../components/Warning'
 import { formatCount, formatDateTimeWithZone } from '../../format'
 import { useQueryError } from '../../hooks/useQueryError'
 import { Fact, FactList } from '../inspections/FactList'
-import {
-  analysisErrorMessage,
-  formatScore,
-  MODEL_KIND_LABELS,
-  TEST_RESULT_WARNINGS,
-} from './labels'
+import { analysisErrorMessage, formatScore, MODEL_KIND_LABELS, RESULT_WARNINGS } from './labels'
 import { useStartAnalysis } from './queries'
 
 interface AnalysisPanelProps {
@@ -116,9 +111,7 @@ function Summary({ analysis }: { analysis: SucceededAnalysis }) {
 
   return (
     <>
-      {analysis.model_kind !== 'model' && (
-        <Warning>{TEST_RESULT_WARNINGS[analysis.model_kind]}</Warning>
-      )}
+      <Warning>{RESULT_WARNINGS[analysis.model_kind]}</Warning>
       <div>
         <p className="text-2xl font-semibold">
           {count === 0

@@ -15,7 +15,7 @@ import { AnalysisPanel } from '../features/analysis/AnalysisPanel'
 import { FindingList } from '../features/analysis/FindingList'
 import { FindingOverlay } from '../features/analysis/FindingOverlay'
 import type { Size } from '../features/analysis/geometry'
-import { TEST_RESULT_WARNINGS } from '../features/analysis/labels'
+import { RESULT_WARNINGS } from '../features/analysis/labels'
 import { useAnalyses } from '../features/analysis/queries'
 import { Fact, FactList } from '../features/inspections/FactList'
 import { ImageFacts, InspectionImageView } from '../features/inspections/InspectionImageView'
@@ -164,9 +164,7 @@ function AnalysedImage({ image, analysis, selectedId, onSelect }: AnalysedImageP
 
   return (
     <div className="space-y-4">
-      {analysis && analysis.model_kind !== 'model' && (
-        <Warning>{TEST_RESULT_WARNINGS[analysis.model_kind]}</Warning>
-      )}
+      {analysis && <Warning>{RESULT_WARNINGS[analysis.model_kind]}</Warning>}
       {analysis && analysis.detections.length > 0 && (
         <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
           <input

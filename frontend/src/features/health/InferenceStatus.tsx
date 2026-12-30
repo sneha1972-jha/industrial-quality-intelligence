@@ -8,7 +8,9 @@ import { REFRESH_INTERVAL_MS } from './refreshInterval'
 function describe({ model_kind, model_name, model_version }: InferenceHealth): string {
   if (model_kind === 'mock') return 'Mock mode: results are invented for testing'
   const model = `${model_name}, version ${model_version}`
-  return model_kind === 'smoke_test' ? `Smoke test, not a usable model: ${model}` : model
+  return model_kind === 'smoke_test'
+    ? `Smoke test, not a usable model: ${model}`
+    : `Experimental model: ${model}`
 }
 
 /** Shows whether images can currently be analysed, and whether by a real model. */

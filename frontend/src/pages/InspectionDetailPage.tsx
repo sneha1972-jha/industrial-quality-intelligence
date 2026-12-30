@@ -18,6 +18,8 @@ import type { Size } from '../features/analysis/geometry'
 import { RESULT_WARNINGS } from '../features/analysis/labels'
 import { useAnalyses } from '../features/analysis/queries'
 import { AdvicePanel } from '../features/guidance/AdvicePanel'
+import { Allowed } from '../features/auth/AccountGate'
+import { useCan } from '../features/auth/session'
 import { Fact, FactList } from '../features/inspections/FactList'
 import { ImageFacts, InspectionImageView } from '../features/inspections/InspectionImageView'
 import {
@@ -80,6 +82,8 @@ function Content({ inspection }: { inspection: Inspection }) {
   const [parameters] = useSearchParams()
   const query = useAnalyses(inspection.id)
   const [chosenId, setSelectedId] = useState<string | null>(null)
+  const mayReport = useCan('report:create')
+  const mayReview = useCan('review:create')
   const showReport = parameters.get('view') === 'report'
   const latest = query.data?.items[0]
   // Only the newest result counts. Older ones stay in the backend for traceability.
@@ -92,8 +96,12 @@ function Content({ inspection }: { inspection: Inspection }) {
 
   return (
     <>
-      <ViewSwitch showReport={showReport} />
-      {showReport && <InspectionReport inspection={inspection} analyses={query} />}
+      {(mayReport || showReport) && <ViewSwitch showReport={showReport} />}
+      {showReport && (
+        <Allowed permission="report:create">
+          <InspectionReport inspectionId={inspection.id} />
+        </Allowed>
+      )}
       {/* Hidden instead of removed, so that a review in progress is not lost. */}
       <div hidden={showReport}>
         <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
@@ -130,7 +138,9 @@ function Content({ inspection }: { inspection: Inspection }) {
             <AnalysisPanel inspectionId={inspection.id} query={query} />
             {analysis && <AdvicePanel analysis={analysis} />}
             <Panel title="Human review">
-              {latest?.status === 'running' ? (
+              {!mayReview ? (
+                <p className="text-sm text-muted">Only quality reviewers can record a decision.</p>
+              ) : latest?.status === 'running' ? (
                 <p className="text-sm text-muted">
                   A review is possible when the analysis is finished.
                 </p>
@@ -240,6 +250,7 @@ function Details({ inspection }: { inspection: Inspection }) {
         <Fact name="Imaging method">{IMAGING_METHOD_LABELS[inspection.imaging_method]}</Fact>
         <Fact name="Inspection stage">{STAGE_LABELS[inspection.stage]}</Fact>
         <Fact name="Batch reference">{inspection.batch_reference ?? 'None'}</Fact>
+        <Fact name="Created by">{inspection.created_by ?? 'Not recorded'}</Fact>
         <Fact name="Created">
           <time dateTime={inspection.created_at}>
             {formatDateTimeWithZone(inspection.created_at)}

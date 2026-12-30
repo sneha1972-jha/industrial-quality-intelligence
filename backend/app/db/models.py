@@ -2,13 +2,16 @@
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
+    Identity,
     Index,
     MetaData,
     String,
@@ -17,8 +20,10 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from app.core.audit_actions import AuditAction
 from app.core.inspection_types import (
     AnalysisStatus,
     FindingVerdict,
@@ -30,6 +35,7 @@ from app.core.inspection_types import (
     ReviewDecision,
     ReviewStatus,
 )
+from app.core.permissions import Role
 
 
 class Base(DeclarativeBase):
@@ -61,6 +67,88 @@ def text_enum(enum_class: type[StrEnum], constraint_name: str) -> Enum:
     )
 
 
+class User(Base):
+    """A person with an account. Accounts are deactivated, never deleted, to keep the history."""
+
+    __tablename__ = "users"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # Lowercase and never changed, because it identifies the person in the history.
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    # Set while the account has a temporary password, which its owner must replace.
+    temporary_password_expires_at: Mapped[datetime | None]
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+    role_entries: Mapped[list["UserRole"]] = relationship(
+        lazy="selectin", cascade="all, delete-orphan", order_by="UserRole.role"
+    )
+
+    __table_args__ = (CheckConstraint("username ~ '^[a-z0-9][a-z0-9._-]{2,49}$'", name="username"),)
+
+    @property
+    def roles(self) -> frozenset[Role]:
+        return frozenset(entry.role for entry in self.role_entries)
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    role: Mapped[Role] = mapped_column(text_enum(Role, "role"), primary_key=True)
+
+
+class UserSession(Base):
+    """One login in one browser. Deleting the row ends it immediately."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
+    # Only the browser knows the token, so a copy of the database does not allow a login.
+    token_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime]
+    last_used_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+
+
+class LoginAttempt(Base):
+    """A login that failed or is still being checked. Old rows are removed."""
+
+    __tablename__ = "login_attempts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # A hash of the user name or address, because people sometimes type a password as the name.
+    key_sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime]
+
+    __table_args__ = (Index("ix_login_attempts_key_sha256_created_at", "key_sha256", "created_at"),)
+
+
+class AuditEvent(Base):
+    """What somebody did. A database trigger refuses to change or delete these rows."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    action: Mapped[AuditAction] = mapped_column(text_enum(AuditAction, "action"))
+    # Empty if the system or the command line did it, or if nobody was logged in.
+    actor_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    actor_username: Mapped[str | None] = mapped_column(String(50))
+    # The inspection or user that the event is about.
+    subject_id: Mapped[UUID | None] = mapped_column(index=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+
+
 class Inspection(Base):
     __tablename__ = "inspections"
 
@@ -80,15 +168,22 @@ class Inspection(Base):
         default=ReviewStatus.NOT_REVIEWED,
         server_default=ReviewStatus.NOT_REVIEWED.value,
     )
+    # Empty for inspections from the time before accounts existed.
+    created_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
+    creator: Mapped[User | None] = relationship(lazy="selectin")
     # "all" leaves deletion to the database, which refuses to delete an inspection with images.
     images: Mapped[list["Image"]] = relationship(
         back_populates="inspection",
         order_by="(Image.created_at, Image.id)",
         passive_deletes="all",
     )
+
+    @property
+    def created_by(self) -> str | None:
+        return self.creator.full_name if self.creator else None
 
     # Matches the order of the inspection list.
     __table_args__ = (Index("ix_inspections_created_at_id", "created_at", "id"),)
@@ -229,15 +324,21 @@ class Review(Base):
     )
     # The result that the person saw. Empty if there was none, for example for a weld.
     analysis_id: Mapped[UUID | None] = mapped_column(ForeignKey("analyses.id", ondelete="RESTRICT"))
-    # A name typed by the person. It is not verified, because there is no login yet.
+    # The name at the time of the review. Without an account below, it was typed and not verified.
     reviewer: Mapped[str] = mapped_column(String(100))
+    reviewer_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     decision: Mapped[ReviewDecision] = mapped_column(text_enum(ReviewDecision, "decision"))
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     findings: Mapped[list["ReviewFinding"]] = relationship(passive_deletes="all")
+    account: Mapped[User | None] = relationship(lazy="selectin")
 
     __table_args__ = (CheckConstraint("char_length(notes) <= 2000", name="notes"),)
+
+    @property
+    def reviewer_username(self) -> str | None:
+        return self.account.username if self.account else None
 
 
 class ReviewFinding(Base):

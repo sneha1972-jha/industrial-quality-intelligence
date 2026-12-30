@@ -93,6 +93,7 @@ def test_migrations_can_be_reversed_and_match_the_models(
     assert set(inspect(engine).get_table_names()) == {
         *("alembic_version", "images", "inspections"),
         *("analyses", "detections", "reviews", "review_findings"),
+        *("users", "user_roles", "user_sessions", "login_attempts", "audit_events"),
     }
     command.check(config)  # fails if the models contain a change without a migration
 

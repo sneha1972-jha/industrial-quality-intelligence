@@ -3,6 +3,7 @@
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from alembic import command
@@ -11,10 +12,15 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
+from app.api.v1.security import get_account
 from app.core.config import Settings
+from app.core.permissions import Role
+from app.db.models import Base
 from app.db.session import create_database_engine
 from app.main import create_app
+from app.services.accounts import Account
 from tests.database import UNREACHABLE_DATABASE_URL, alembic_config, find_test_database
+from tests.helpers import OWN_ORIGIN, SESSION_COOKIE, sign_in
 
 ALLOWED_ORIGIN = "http://frontend.test"
 
@@ -39,22 +45,44 @@ def build_app(database_url: SecretStr, storage_dir: Path) -> FastAPI:
     return create_app(settings)
 
 
+def new_client(app: FastAPI) -> TestClient:
+    # Like a browser, name the origin in every request.
+    return TestClient(app, base_url=OWN_ORIGIN, headers={"Origin": OWN_ORIGIN})
+
+
 @pytest.fixture
 def storage_dir(tmp_path: Path) -> Path:
     return tmp_path / "images"
+
+
+@pytest.fixture
+def everything() -> Account:
+    """A person who may do everything, for tests that are not about accounts."""
+    return Account(
+        user_id=UUID(int=1),
+        session_id=UUID(int=2),
+        username="test.person",
+        full_name="Test Person",
+        roles=frozenset(Role),
+        must_change_password=False,
+        ip_address=None,
+    )
 
 
 # --- An app whose database is unreachable, for tests that need no database ---
 
 
 @pytest.fixture
-def app(storage_dir: Path) -> FastAPI:
-    return build_app(UNREACHABLE_DATABASE_URL, storage_dir)
+def app(storage_dir: Path, everything: Account) -> FastAPI:
+    app = build_app(UNREACHABLE_DATABASE_URL, storage_dir)
+    app.dependency_overrides[get_account] = lambda: everything
+    return app
 
 
 @pytest.fixture
 def client(app: FastAPI) -> Iterator[TestClient]:
-    with TestClient(app, base_url="http://localhost") as client:
+    with new_client(app) as client:
+        client.cookies.set(SESSION_COOKIE, "accepted by the replaced check above")
         yield client
 
 
@@ -76,9 +104,12 @@ def engine(database_url: SecretStr) -> Iterator[Engine]:
     engine = create_database_engine(database_url)
     yield engine
     with engine.begin() as connection:
-        connection.execute(
-            text("TRUNCATE review_findings, reviews, detections, analyses, images, inspections")
-        )
+        # Only the owner of the table can switch its protection off.
+        connection.execute(text("ALTER TABLE audit_events DISABLE TRIGGER USER"))
+        # Children first. For a few rows, this is much faster than TRUNCATE.
+        for table in reversed(Base.metadata.sorted_tables):
+            connection.execute(table.delete())
+        connection.execute(text("ALTER TABLE audit_events ENABLE TRIGGER USER"))
     engine.dispose()
 
 
@@ -88,6 +119,14 @@ def database_app(engine: Engine, database_url: SecretStr, storage_dir: Path) -> 
 
 
 @pytest.fixture
-def database_client(database_app: FastAPI) -> Iterator[TestClient]:
-    with TestClient(database_app, base_url="http://localhost") as client:
+def visitor(database_app: FastAPI) -> Iterator[TestClient]:
+    """Somebody who is not logged in."""
+    with new_client(database_app) as client:
         yield client
+
+
+@pytest.fixture
+def database_client(visitor: TestClient, engine: Engine) -> TestClient:
+    """A person with every role, for tests that are not about accounts."""
+    sign_in(visitor, engine, *Role)
+    return visitor

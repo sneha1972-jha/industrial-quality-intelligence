@@ -3,6 +3,8 @@
 from fastapi import APIRouter, Request
 from sqlalchemy import text
 
+from app.api.v1.dependencies import document_errors
+from app.api.v1.security import AnyAccount
 from app.core.errors import ApiError
 from app.db.session import SessionDependency
 from app.integrations.inference import InferenceClient
@@ -25,8 +27,8 @@ def get_readiness(session: SessionDependency) -> ReadinessResponse:
     return ReadinessResponse(status="ready", database="ok")
 
 
-@router.get("/health/inference", responses={503: {"model": ErrorResponse}})
-def get_inference_health(request: Request) -> InferenceHealthResponse:
+@router.get("/health/inference", responses=document_errors(401, 503))
+def get_inference_health(request: Request, _account: AnyAccount) -> InferenceHealthResponse:
     """Report which model the inference service uses. If it has none, this is a 503 error."""
     client: InferenceClient = request.app.state.inference_client
     health = client.health()

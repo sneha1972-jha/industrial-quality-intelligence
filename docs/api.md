@@ -1,9 +1,15 @@
 # API guide
 
+Everything except `POST /api/v1/auth/login`, `GET /health` and `GET /health/ready` needs a login.
+
 Start the backend and open http://localhost:8000/docs for the complete interactive documentation.
 
 | Method and address | Purpose | Success |
 | --- | --- | --- |
+| `POST /api/v1/auth/login` | Log in and receive the session cookie | 200 |
+| `GET /api/v1/auth/me` | The own account with roles and permissions | 200 |
+| `POST /api/v1/auth/password` | Replace the own password and end all other sessions | 200 |
+| `POST /api/v1/auth/logout` | End the session | 204 |
 | `POST /api/v1/inspections` | Create an inspection with one image | 201 |
 | `GET /api/v1/inspections` | List inspections, newest first | 200 |
 | `GET /api/v1/inspections/{id}` | Read one inspection | 200 |
@@ -12,12 +18,39 @@ Start the backend and open http://localhost:8000/docs for the complete interacti
 | `GET /api/v1/inspections/{id}/analyses` | Progress and results, newest first | 200 |
 | `POST /api/v1/inspections/{id}/reviews` | Add the decision of a person | 201 |
 | `GET /api/v1/inspections/{id}/reviews` | Complete review history, newest first | 200 |
+| `POST /api/v1/inspections/{id}/reports` | Create a report | 201 |
+| `POST /api/v1/inspections/{id}/reports/exports` | Record that a report is exported | 201 |
+| `GET /api/v1/users` | List accounts | 200 |
+| `POST /api/v1/users` | Create an account with a temporary password | 201 |
+| `PATCH /api/v1/users/{id}` | Change `full_name`, `roles` or `is_active` | 200 |
+| `POST /api/v1/users/{id}/password-reset` | New temporary password | 200 |
+| `POST /api/v1/users/{id}/session-revocation` | End all sessions of a person | 200 |
+| `GET /api/v1/audit-events` | Read the audit log, newest first | 200 |
 | `GET /health` | The application is running | 200 |
 | `GET /health/ready` | The database answers | 200 |
 | `GET /health/inference` | The inference service has a usable model, and which one | 200 |
 
 Inspections, analyses and reviews cannot be edited or deleted. An inspection stays `pending` until
 somebody starts an analysis.
+
+## Log in
+
+Send `{"username": "...", "password": "..."}` to `POST /api/v1/auth/login`. The answer sets the cookie
+`iqip_session` (`__Host-iqip_session` in production), which every other request must send. Requests that
+change something also need an `Origin` header with an allowed website. Browsers add it by themselves.
+
+For the examples below, log in once with `curl.exe`. `login.json` contains your user name and password,
+so keep it outside the repository and delete it and `cookies.txt` afterwards:
+
+```powershell
+curl.exe -c cookies.txt -H "Origin: http://localhost:5173" -H "Content-Type: application/json" -d "@login.json" http://localhost:8000/api/v1/auth/login
+```
+
+- [Decision 0007](decisions/0007-accounts-and-security.md#roles) shows which role may do what.
+- With a temporary password, everything except changing it answers 403 `password_change_required`.
+- Temporary passwords appear only in the answer that creates them.
+- `GET /api/v1/users` has `limit` and `offset`. `GET /api/v1/audit-events` has the filters `action` and
+  `username`, and `limit`. For older events, send `next_before` of the last answer as `before`.
 
 ## Create an inspection
 
@@ -32,8 +65,10 @@ Send a form (`multipart/form-data`):
 | `image` | Yes | JPEG or PNG, at most 20 MB, from 32 x 32 pixels up to 25 megapixels, not animated |
 
 ```powershell
-curl.exe -F target=steel_surface -F imaging_method=visual -F stage=incoming -F "image=@C:\path\to\plate.png" http://localhost:8000/api/v1/inspections
+curl.exe -b cookies.txt -H "Origin: http://localhost:5173" -F target=steel_surface -F imaging_method=visual -F stage=incoming -F "image=@C:\path\to\plate.png" http://localhost:8000/api/v1/inspections
 ```
+
+The answer contains `created_by`, the name of the person. It is `null` for inspections from before Phase 8.
 
 Photos from the camera of the browser use this same request.
 
@@ -57,7 +92,7 @@ Only inspections with the target `steel_surface` and the method `visual` are acc
 model knows nothing else. The request needs no body and returns at once:
 
 ```powershell
-curl.exe -X POST http://localhost:8000/api/v1/inspections/<id>/analyses
+curl.exe -b cookies.txt -H "Origin: http://localhost:5173" -X POST http://localhost:8000/api/v1/inspections/<id>/analyses
 ```
 
 Then read `GET .../analyses` until the first item is no longer `running`. The response contains:
@@ -107,7 +142,6 @@ Rules for starting again:
 {
   "request_id": "6f1c1c1e-3d0f-4d0e-9a53-0f3f1f1b8f11",
   "analysis_id": "<newest analysis, or null if there is no result>",
-  "reviewer": "Name",
   "decision": "needs_follow_up",
   "notes": "Optional text",
   "findings": [{ "detection_id": "<id>", "verdict": "confirmed" }]
@@ -117,11 +151,23 @@ Rules for starting again:
 - `decision` is `accepted`, `rejected` or `needs_follow_up`.
 - `verdict` is `confirmed`, `rejected` or `flagged`. Every detection needs exactly one.
 - `request_id` is a new random UUID per review. Repeating a request does not add a second review.
-- `reviewer` is not verified, because there is no login yet.
+- The reviewer is always the logged-in person. A request with `reviewer` is refused. **This changed in
+  Phase 8.**
+- Answers contain `reviewer` (the name at that time) and `reviewer_username`. If the user name is `null`,
+  the review is from before Phase 8 and its typed name is not verified.
 - Without an AI result, for example for a weld, a person can still decide with `analysis_id: null`.
 
 The newest decision becomes the `review_status` of the inspection. A new analysis sets it back to
 `not_reviewed`. **The AI never changes it.**
+
+## Create a report
+
+`POST .../reports` needs no body. The answer contains `reference`, `created_at`, `created_by`, the
+`inspection`, its `analyses` and its `reviews`. The reference changes with every analysis and review.
+Reports are not stored, but the audit log records each one.
+
+Before exporting, send `{"reference": "..."}` to `POST .../reports/exports`. It answers 409
+`report_not_created` if this person has not created that report.
 
 ## Errors
 
@@ -134,12 +180,14 @@ Every error has a readable `detail` and a stable `code`. Validation errors also 
 | Status | Codes |
 | --- | --- |
 | 400 | `bad_request`, `host_not_allowed` |
-| 403 | `origin_not_allowed` |
-| 404 | `inspection_not_found`, `image_not_found`, `not_found` |
+| 401 | `not_authenticated`, `invalid_credentials` |
+| 403 | `permission_denied`, `password_change_required`, `temporary_password_expired`, `origin_not_allowed`, `origin_required` |
+| 404 | `inspection_not_found`, `image_not_found`, `user_not_found`, `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `analysis_running`, `already_analysed`, `image_count_not_supported`, `review_outdated`, `request_id_used` |
+| 409 | `analysis_running`, `already_analysed`, `image_count_not_supported`, `review_outdated`, `request_id_used`, `account_changed`, `report_not_created`, `username_taken`, `last_administrator` |
 | 413 | `upload_too_large` |
 | 415 | `unsupported_image_type` |
-| 422 | `validation_error`, `invalid_image`, `animated_image`, `image_dimensions_not_allowed`, `unsupported_inspection_type`, `incomplete_review` |
+| 422 | `validation_error`, `invalid_image`, `animated_image`, `image_dimensions_not_allowed`, `unsupported_inspection_type`, `incomplete_review`, `wrong_password`, `password_not_allowed` |
+| 429 | `too_many_attempts`, with the header `Retry-After` in seconds |
 | 500 | `internal_error`, `image_file_missing` |
 | 503 | `database_unavailable`, `storage_unavailable`, `inference_unavailable`, `model_unavailable` |

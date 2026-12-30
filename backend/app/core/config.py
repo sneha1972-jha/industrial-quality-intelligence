@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
@@ -12,7 +12,7 @@ from sqlalchemy.exc import ArgumentError
 # An absolute path, so settings load the same way from any working directory.
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 
-# There is no login yet, so the API and its database must stay on this computer.
+# The API and its database stay on this computer until a deployment with HTTPS exists.
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -35,6 +35,26 @@ class Settings(BaseSettings):
     inference_url: str = "http://127.0.0.1:8100"
     # A busy two-core processor needed up to 104 seconds for one image.
     inference_timeout_seconds: float = Field(default=300, ge=1, le=600)
+    # A login ends after this time without any request, and always after the longer time.
+    session_idle_minutes: int = Field(default=60, ge=5, le=480)
+    session_hours: int = Field(default=12, ge=1, le=24)
+
+    @property
+    def uses_https(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def session_cookie(self) -> str:
+        # Browsers accept a __Host- cookie only over HTTPS and only from this exact host.
+        return "__Host-iqip_session" if self.uses_https else "iqip_session"
+
+    @model_validator(mode="after")
+    def check_production_origins(self) -> Self:
+        for origin in self.cors_origins:
+            url = AnyHttpUrl(origin)
+            if self.uses_https and url.scheme != "https" and url.host not in LOCAL_HOSTS:
+                raise ValueError(f"CORS origin {origin!r} must use https in production")
+        return self
 
     @field_validator("cors_origins")
     @classmethod

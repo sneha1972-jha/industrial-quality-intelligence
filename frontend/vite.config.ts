@@ -17,6 +17,14 @@ const checkApiBaseUrl: Plugin = {
   },
 }
 
+/** The backend sets its own headers. A production web server must set these for the frontend. */
+const securityHeaders = {
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+}
+
 export default defineConfig({
   plugins: [checkApiBaseUrl, react(), tailwindcss()],
   // Frontend and backend share one .env file in the repository root.
@@ -26,7 +34,9 @@ export default defineConfig({
     port: 5173,
     // Fail instead of silently moving to a port the backend does not allow.
     strictPort: true,
+    headers: securityHeaders,
   },
+  preview: { headers: securityHeaders },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

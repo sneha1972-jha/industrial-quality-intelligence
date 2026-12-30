@@ -2,12 +2,13 @@
 
 AI-Powered Industrial Quality Inspection and Defect Detection Platform.
 
-**Current status: Phase 7, camera and inspection report.** Inspectors can upload or photograph a part,
+**Current status: Phase 8, accounts and security.** People log in, and their roles
+decide what they may do. Inspectors can upload or photograph a part,
 start an analysis of steel surfaces, see the evidence of every possible defect, record their own decision
 and print a report with advisory guidance. The first trained model, `gc10-resnet50-1333` 1.0.0, works with the application. **It is an
 experimental prototype and not ready for production:** on the test images it missed 47% of the known
 defects. See its [results](ml/README.md#results-of-version-100). The weights are not in Git, so a new
-copy starts in mock mode with invented, clearly labelled results. Login is not implemented yet.
+copy starts in mock mode with invented, clearly labelled results.
 
 IQIP is planned to cover steel surfaces, welds, metal castings and advanced radiographic inspection.
 
@@ -22,6 +23,8 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 | [Decision 0004](docs/decisions/0004-steel-defect-model.md) | Steel defect model |
 | [Decision 0005](docs/decisions/0005-inference-and-review.md) | AI analysis and human review |
 | [Decision 0006](docs/decisions/0006-camera-and-report.md) | Camera, report and advisory guidance |
+| [Decision 0007](docs/decisions/0007-accounts-and-security.md) | Accounts, roles and audit log |
+| [Accounts runbook](docs/runbooks/accounts-and-security.md) | Update to Phase 8, lost passwords, suspicious logins |
 | [Inference service](inference/README.md) | Mock mode, settings, connecting the trained model |
 | [Steel defect model](ml/README.md) | Dataset, training in Google Colab, evaluation, model package |
 
@@ -104,6 +107,8 @@ Special characters in it must be URL-encoded, for example `%40` for `@` and `%25
 | `IQIP_INFERENCE_URL` | No | Inference service on this computer, by default `http://127.0.0.1:8100` |
 | `IQIP_INFERENCE_TIMEOUT_SECONDS` | No | Longest time for one image, by default 300 |
 | `IQIP_CORS_ORIGINS` | No | Websites that may use the API, by default `["http://localhost:5173"]` |
+| `IQIP_SESSION_IDLE_MINUTES` | No | Logout after this time without use, by default 60 |
+| `IQIP_SESSION_HOURS` | No | Longest time until a new login, by default 12 |
 | `IQIP_ENVIRONMENT` | No | `development`, `test` or `production` |
 | `IQIP_LOG_LEVEL` | No | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
 | `VITE_API_BASE_URL` | For production builds | Backend address used by the frontend |
@@ -117,6 +122,17 @@ Create or update the tables. The application never does this by itself:
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+**If you already have data, make a backup first** and follow the
+[runbook](docs/runbooks/accounts-and-security.md#update-an-existing-installation-to-phase-8).
+
+### 6. First administrator
+
+There is no default account. Create yours, still in `backend`. The password stays invisible:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.manage create-admin
 ```
 
 ## Run
@@ -156,12 +172,27 @@ Without it, everything except the AI analysis works.
 
 Press `Ctrl+C` in a terminal to stop its server.
 
-**There is no login yet, so never make the backend reachable from a network.** Do not start it with
+**Never make the backend or PostgreSQL reachable from a network.** The login does not replace HTTPS and
+the other parts of a real deployment, which are planned for Phase 11. Do not start it with
 `--host 0.0.0.0`.
 
 ## Use the application
 
-Open http://localhost:5173.
+Open http://localhost:5173 and log in.
+
+**Accounts and roles.** An administrator creates accounts under **Users** and hands over a temporary
+password, which must be replaced at the first login. One person can have several roles:
+
+| Role | Can |
+| --- | --- |
+| Inspector | Create inspections, start analyses, read results and reviews |
+| Quality reviewer | Read inspections, start analyses, record decisions, create reports |
+| Quality manager | Read inspections and reviews, create reports |
+| Administrator | Manage accounts and read the audit log, but not see inspections |
+
+You are logged out after 60 minutes without use, and after 12 hours at the latest. Change your password
+by selecting your name. The **Audit log** records logins, uploads, analyses, reviews, reports and
+changes of accounts.
 
 **Dashboard.** Shows how many inspections are pending, processing, completed, failed or awaiting
 review, the human decisions, the five newest inspections, and whether the backend, database and AI
@@ -207,19 +238,20 @@ cut-out, its class, score and position. Select a finding to mark it on the image
 - An orange note marks every result: invented for mock mode, meaningless for a smoke test, and
   experimental for a trained model. No model is approved for production.
 
-**Review an inspection.** Accept, reject or flag each finding, choose the overall decision, enter your
-name and select **Save review**. Only a person decides about a part. Every review stays in the history.
+**Review an inspection.** Accept, reject or flag each finding, choose the overall decision and select
+**Save review**. It is saved under your account. Only a person decides about a part. Every review stays in the history.
 Inspections without AI support can be reviewed too.
 
 **Use the guidance.** For each detected class, a versioned rule set suggests what to examine next. It
 always starts with "Hold for qualified human review" and never accepts, rejects or scraps a part. The
 texts are preliminary and not a validated repair procedure. Punching holes and weld lines may be planned
 features. The responsible qualified reviewer decides, may disagree, and that decision is stored
-separately. Without a login, the typed name is not verified.
+separately. Reviews from before Phase 8 have a typed name and are marked as not verified.
 
 **Print a report.** Open an inspection, select **Report**, then **Print / Save as PDF**. For a file,
 choose "Save as PDF" as the printer. The report separates AI findings, advisory guidance and human
-decisions. It is created from the stored data each time and is not saved, so keep the PDF file if you
+decisions. The audit log records who
+created and exported it. It is created from the stored data each time and is not saved, so keep the PDF file if you
 need the exact document.
 
 ### How the frontend uses the API
@@ -229,10 +261,13 @@ The frontend reads the backend address from `VITE_API_BASE_URL` and calls only t
 
 | Screen | Requests |
 | --- | --- |
+| Every page | `/api/v1/auth/...` |
 | Dashboard | `GET /health`, `GET /health/ready`, `GET /health/inference`, `GET /api/v1/inspections` |
 | Inspections | `GET /api/v1/inspections` with filters, `limit` and `offset` |
 | New inspection | `POST /api/v1/inspections` |
-| Inspection page | `GET /api/v1/inspections/{id}`, `GET /api/v1/images/{id}/content`, `GET` and `POST .../analyses`, `GET` and `POST .../reviews` |
+| Inspection page | `GET /api/v1/inspections/{id}`, `GET /api/v1/images/{id}/content`, `GET` and `POST .../analyses`, `GET` and `POST .../reviews`, `POST .../reports` |
+| Users | `/api/v1/users` |
+| Audit log | `GET /api/v1/audit-events` |
 
 The backend must allow the address of the frontend in `IQIP_CORS_ORIGINS`.
 
@@ -290,6 +325,10 @@ see the [training guide](ml/README.md).
 
 - **"Backend unavailable" in the browser:** start the backend, then select **Try again**.
 - **`database_url` field required:** create `.env` as described in Setup.
+- **No account or forgotten password:** see the [runbook](docs/runbooks/accounts-and-security.md).
+- **The login page appears again and again:** open the application with `localhost`, not `127.0.0.1`,
+  and allow cookies for it.
+- **"Your account cannot open this page":** an administrator must give you another role.
 - **`database_unavailable`:** check that the PostgreSQL service is running and that the password in
   `.env` is correct. In PowerShell as administrator: `Start-Service postgresql-x64-17`.
 - **`internal_error` after an update:** apply new migrations with `alembic upgrade head`.

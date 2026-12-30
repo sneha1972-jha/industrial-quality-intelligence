@@ -5,12 +5,23 @@ import struct
 import zlib
 from collections.abc import Callable
 from concurrent.futures import Executor, Future
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from PIL import Image
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from app.core.permissions import Role
+from app.db.models import User, UserRole
+from app.services.accounts import Account, SessionLimits, open_session
+
+SESSION_COOKIE = "iqip_session"
+OWN_ORIGIN = "http://localhost"
 
 
 def make_image(
@@ -91,3 +102,25 @@ class InlineExecutor(Executor):
 
 def stored_files(storage_dir: Path) -> list[Path]:
     return [path for path in storage_dir.rglob("*") if path.is_file()]
+
+
+def sign_in(
+    client: TestClient, engine: Engine, *roles: Role, username: str = "test.person"
+) -> Account:
+    """Create an account with a session directly, without the slow password check."""
+    with Session(engine, expire_on_commit=False) as session:
+        user = User(
+            id=uuid4(),
+            username=username,
+            full_name=username.replace(".", " ").title(),
+            password_hash="no password matches this",
+            is_active=True,
+            role_entries=[UserRole(role=role) for role in roles],
+        )
+        session.add(user)
+        session.flush()
+        limits = SessionLimits(idle=timedelta(hours=1), total=timedelta(hours=1))
+        account, token = open_session(session, user, limits, None)
+        session.commit()
+    client.cookies.set(SESSION_COOKIE, token)
+    return account

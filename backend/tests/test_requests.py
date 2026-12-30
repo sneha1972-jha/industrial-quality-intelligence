@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.core.request_checks import MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES
 from tests.conftest import ALLOWED_ORIGIN
-from tests.helpers import make_image, stored_files, upload
+from tests.helpers import SESSION_COOKIE, make_image, stored_files, upload
 
 MEGABYTE = 1024 * 1024
 
@@ -138,6 +138,7 @@ def send_endless_upload(app: FastAPI, headers: dict[str, str]) -> tuple[int, dic
         "host": "localhost",
         "origin": ALLOWED_ORIGIN,
         "content-type": "multipart/form-data; boundary=line",
+        "cookie": f"{SESSION_COOKIE}=x",
         **headers,
     }
     scope = {

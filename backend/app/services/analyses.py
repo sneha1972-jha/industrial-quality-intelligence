@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
+from app.core.audit_actions import AuditAction
 from app.core.errors import ApiError
 from app.core.inspection_types import (
     AnalysisStatus,
@@ -29,6 +30,7 @@ from app.db.models import Analysis, Detection, Image, Inspection
 from app.integrations.image_storage import LocalImageStorage
 from app.integrations.inference import InferenceClient, InferenceError
 from app.integrations.inference_contract import InferenceReply
+from app.services.audit import SYSTEM, Actor, record
 from app.services.inspections import get_inspection, lock_inspection
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,7 @@ def find_obstacle(
 
 def start_analysis(
     session: Session,
+    actor: Actor,
     inspection_id: UUID,
     replaces_analysis_id: UUID | None,
     stale_after: timedelta,
@@ -124,6 +127,14 @@ def start_analysis(
     inspection.status = InspectionStatus.PROCESSING
     # An earlier decision was about an earlier result. It stays in the history.
     inspection.review_status = ReviewStatus.NOT_REVIEWED
+    session.flush()
+    record(
+        session,
+        AuditAction.ANALYSIS_STARTED,
+        actor,
+        inspection.id,
+        analysis_id=str(analysis.id),
+    )
     session.commit()
     return analysis
 
@@ -249,7 +260,7 @@ class AnalysisRunner:
         return reply
 
     def _finish(
-        self, job: _Job, analysis_id: UUID, record: Callable[[Inspection, Analysis], None]
+        self, job: _Job, analysis_id: UUID, save: Callable[[Inspection, Analysis], None]
     ) -> None:
         """Save the outcome in one step, unless another analysis has replaced this one."""
         with self._session_factory.begin() as session:
@@ -258,4 +269,16 @@ class AnalysisRunner:
             if analysis.status is not AnalysisStatus.RUNNING:
                 logger.warning("The late result of analysis %s was ignored", analysis_id)
                 return
-            record(inspection, analysis)
+            save(inspection, analysis)
+            record(
+                session,
+                AuditAction.ANALYSIS_FINISHED,
+                SYSTEM,
+                inspection.id,
+                analysis_id=str(analysis.id),
+                status=analysis.status.value,
+                error_code=analysis.error_code,
+                model_name=analysis.model_name,
+                model_version=analysis.model_version,
+                model_sha256=analysis.model_sha256,
+            )

@@ -6,6 +6,7 @@ import type { Inspection } from '../api/inspectionTypes'
 import type { Review } from '../api/reviews'
 import {
   apiError,
+  makeAccount,
   makeAnalysis,
   makeDetection,
   makeInspection,
@@ -20,6 +21,7 @@ const review: Review = {
   id: 'review-1',
   analysis_id: 'analysis-1',
   reviewer: 'Test Person',
+  reviewer_username: 'test.person',
   decision: 'accepted',
   notes: 'Both features are planned.',
   created_at: '2026-12-28T11:00:00Z',
@@ -93,6 +95,8 @@ it('identifies the inspection and the exact model', async () => {
   const facts = section(report, '1. Inspection')
   expect(fact(facts, 'Inspection ID')).toHaveTextContent(inspection.id)
   expect(fact(facts, 'Batch reference')).toHaveTextContent('HEAT-1')
+  expect(fact(facts, 'Inspected by')).toHaveTextContent('Ines Inspector')
+  expect(fact(facts, 'Created by')).toHaveTextContent('Rita Reporter')
   expect(fact(facts, 'Inspection date')).toHaveTextContent('2026')
   expect(fact(facts, 'Target')).toHaveTextContent('Steel surface')
   expect(fact(facts, 'Inspection stage')).toHaveTextContent('Final')
@@ -165,7 +169,7 @@ it('advises to hold the part, separately from the AI and the person', async () =
   const { report } = await openReport({ analysis: { detections: [makeDetection(1)] } })
   const advice = section(report, '4. Advisory guidance')
 
-  expect(advice).toHaveTextContent('From rule set 1.0.0')
+  expect(advice).toHaveTextContent('From rule set 1.0.1')
   expect(advice).toHaveTextContent('Hold for qualified human review')
   expect(advice).toHaveTextContent('not a validated repair procedure')
   expect(advice).toHaveTextContent('none of them is recommended')
@@ -207,23 +211,28 @@ it('keeps the human decision independent of the guidance', async () => {
     changes: { review_status: 'accepted' },
     reviews: [
       review,
-      { ...review, id: 'review-0', reviewer: 'First Person', decision: 'needs_follow_up' },
+      {
+        ...review,
+        id: 'review-0',
+        reviewer: 'First Person',
+        reviewer_username: null,
+        decision: 'needs_follow_up',
+      },
     ],
   })
   const decision = section(report, '5. Human decision')
 
   // The person accepted the part although the rule set says "hold".
   expect(fact(decision, 'Current decision')).toHaveTextContent('Part accepted')
-  expect(fact(decision, 'Reviewer')).toHaveTextContent('Test Person (typed name, not verified)')
+  expect(fact(decision, 'Reviewer')).toHaveTextContent('Test Person (test.person)')
   expect(decision).toHaveTextContent('Both features are planned.')
   expect(within(decision).getAllByRole('listitem')).toHaveLength(2)
-  expect(decision).toHaveTextContent('First Person')
+  // A review from the time before accounts must not look verified.
+  expect(decision).toHaveTextContent('First Person (typed name, not verified)')
   expect(report).toHaveTextContent('Accepted by a person')
   expect(report).toHaveTextContent('Hold for qualified human review')
   expect(section(report, 'Finding 1')).toHaveTextContent('Human verdict: finding rejected')
   expect(section(report, 'Finding 2')).toHaveTextContent('Human verdict: finding accepted')
-  // Every review leads to a new reference.
-  expect(report).toHaveTextContent('IQIP-0001AAAA-ANALYSIS-R2')
 })
 
 it('warns if the decision belongs to an earlier AI result', async () => {
@@ -255,7 +264,6 @@ it.each<[string, Partial<AnalysisList>, string]>([
 ])('says clearly that there is %s', async (_case, list, message) => {
   const { report } = await openReport({ list })
   expect(section(report, '3. AI findings')).toHaveTextContent(message)
-  expect(report).toHaveTextContent('IQIP-0001AAAA-NO-AI-R0')
   expect(report).not.toHaveTextContent('Possible findings')
 })
 
@@ -266,7 +274,7 @@ it('marks a mock result as invented', async () => {
 
 it('creates no report with missing parts', async () => {
   const backend = start()
-  backend.overrides.set(`${path}/reviews`, () => apiError(500, 'internal_error', 'Broken'))
+  backend.overrides.set(`${path}/reports`, () => apiError(500, 'internal_error', 'Broken'))
   renderApp(`/inspections/${inspection.id}?view=report`)
 
   expect(await screen.findByText('The report could not be created')).toBeInTheDocument()
@@ -284,7 +292,7 @@ it('prints when every image is loaded, with the reference as file name', async (
   document.title = 'Before'
 
   fireEvent.click(screen.getByRole('button', { name: 'Print / Save as PDF' }))
-  expect(await screen.findByRole('button', { name: 'Loading images…' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Preparing…' })).toBeInTheDocument()
   expect(print).not.toHaveBeenCalled()
 
   if (slow) load(slow)
@@ -312,7 +320,9 @@ it('prints neither navigation nor controls', async () => {
 it('keeps a review in progress while the report is open', async () => {
   start()
   const router = renderApp(`/inspections/${inspection.id}`)
-  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Half done' } })
+  fireEvent.change(await screen.findByLabelText('Notes (optional)'), {
+    target: { value: 'Half done' },
+  })
 
   fireEvent.click(screen.getByRole('link', { name: 'Report' }))
   expect(await screen.findByRole('article', { name: 'Inspection report' })).toBeInTheDocument()
@@ -320,6 +330,38 @@ it('keeps a review in progress while the report is open', async () => {
   expect(screen.queryByRole('form')).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('link', { name: 'Inspection' }))
-  expect(await screen.findByLabelText('Your name')).toHaveValue('Half done')
+  expect(await screen.findByLabelText('Notes (optional)')).toHaveValue('Half done')
   expect(screen.queryByRole('article')).not.toBeInTheDocument()
+})
+
+it('records the export before the print dialog opens', async () => {
+  const backend = start()
+  renderApp(`/inspections/${inspection.id}?view=report`)
+  const button = await screen.findByRole('button', { name: 'Print / Save as PDF' })
+  for (const image of document.querySelectorAll('article img')) {
+    Object.defineProperty(image, 'complete', { value: true })
+  }
+  backend.overrides.set(`${path}/reports/exports`, () => apiError(500, 'internal_error', 'Broken'))
+
+  fireEvent.click(button)
+  expect(await screen.findByText('The report was not exported. Broken')).toBeInTheDocument()
+  expect(print).not.toHaveBeenCalled()
+
+  backend.overrides.clear()
+  fireEvent.click(screen.getByRole('button', { name: 'Print / Save as PDF' }))
+  await waitFor(() => expect(print).toHaveBeenCalledOnce())
+  expect(backend.sent(`${path}/reports/exports`)).toEqual(
+    Array(2).fill({ reference: 'IQIP-0001AAAA-ANALYSIS-R0' }),
+  )
+  // Opening the report once is one entry in the audit log.
+  expect(backend.sent(`${path}/reports`)).toHaveLength(1)
+})
+
+it('is not created for a person who may not see reports', async () => {
+  const backend = start()
+  backend.session.account = makeAccount({ permissions: ['inspection:read', 'review:read'] })
+  renderApp(`/inspections/${inspection.id}?view=report`)
+
+  expect(await screen.findByText('Your account cannot open this page')).toBeInTheDocument()
+  expect(backend.sent(`${path}/reports`)).toEqual([])
 })

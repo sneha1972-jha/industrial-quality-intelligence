@@ -31,7 +31,7 @@ automatic decision about a part.
   review. It contains shortened IDs, so the report also prints the complete inspection ID.
 - The database does not record whether a file came from the camera or which guidance a reviewer saw.
 - Browsers only offer the camera on https addresses and on localhost. The backend may only run on this
-  computer until login exists, so a separate phone cannot use the camera yet.
+  computer until it is deployed with HTTPS (Phase 11), so a separate phone cannot use the camera yet.
 - The model was trained on line-scan images. Its quality on camera photos is not known.
 - Change `GUIDANCE_VERSION` with every change of the guidance. A quality engineer should review the texts
   before any real use.

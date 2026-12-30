@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.audit_actions import AuditAction
 from app.core.errors import ApiError
 from app.core.inspection_types import (
     FindingVerdict,
@@ -15,6 +16,7 @@ from app.core.inspection_types import (
 )
 from app.db.models import Review, ReviewFinding
 from app.services.analyses import latest_analysis
+from app.services.audit import Actor, record
 from app.services.inspections import get_inspection, lock_inspection
 
 
@@ -41,12 +43,12 @@ def list_reviews(session: Session, inspection_id: UUID) -> list[Review]:
     )
 
 
-def create_review(session: Session, inspection_id: UUID, new: NewReview) -> Review:
+def create_review(session: Session, actor: Actor, inspection_id: UUID, new: NewReview) -> Review:
     inspection = lock_inspection(session, inspection_id)
 
     existing = session.scalar(select(Review).where(Review.request_id == new.request_id))
     if existing:
-        if existing.inspection_id != inspection_id:
+        if existing.inspection_id != inspection_id or existing.reviewer_id != actor.user_id:
             raise ApiError(409, "request_id_used", "This request ID belongs to another review")
         return existing  # the same request arrived twice
 
@@ -72,6 +74,7 @@ def create_review(session: Session, inspection_id: UUID, new: NewReview) -> Revi
         inspection_id=inspection_id,
         analysis_id=new.analysis_id,
         reviewer=new.reviewer,
+        reviewer_id=actor.user_id,
         decision=new.decision,
         notes=new.notes,
         findings=[
@@ -80,6 +83,15 @@ def create_review(session: Session, inspection_id: UUID, new: NewReview) -> Revi
         ],
     )
     session.add(review)
+    session.flush()
+    record(
+        session,
+        AuditAction.REVIEW_SUBMITTED,
+        actor,
+        inspection_id,
+        review_id=str(review.id),
+        decision=new.decision.value,
+    )
     inspection.review_status = ReviewStatus(new.decision.value)
     session.commit()
     return review

@@ -23,3 +23,19 @@ export const VERDICT_RESULTS: Record<Verdict, string> = {
   rejected: 'rejected',
   flagged: 'flagged',
 }
+
+/** Two people can have the same name, so the account belongs to it. */
+export const reviewerName = (person: { full_name: string; username: string }) =>
+  `${person.full_name} (${person.username})`
+
+/** Old reviews have a name that somebody typed. It must never look like a verified one. */
+export const reviewerOf = ({
+  reviewer,
+  reviewer_username,
+}: {
+  reviewer: string
+  reviewer_username: string | null
+}) =>
+  reviewer_username === null
+    ? `${reviewer} (typed name, not verified)`
+    : reviewerName({ full_name: reviewer, username: reviewer_username })

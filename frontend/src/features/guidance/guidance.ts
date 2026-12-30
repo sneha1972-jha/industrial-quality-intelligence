@@ -6,7 +6,7 @@
  *
  * Change GUIDANCE_VERSION together with every change of the content. Reports print it.
  */
-export const GUIDANCE_VERSION = '1.0.0'
+export const GUIDANCE_VERSION = '1.0.1'
 
 export interface Guidance {
   /** What the class looks like. Not why it exists. */
@@ -168,7 +168,7 @@ export const LIMITATIONS = [
   'The model does not assess depth, severity, material integrity or product safety.',
   'All positions and sizes are in pixels. Without a verified calibration they cannot be converted into physical dimensions.',
   'The model was trained on line-scan images of steel strips. Its quality on camera photos has not been measured.',
-  'Reviewer names are typed and not verified, because the system has no login yet.',
+  'Reviews from the time before accounts existed have a typed name that nobody verified. They are marked.',
 ] as const
 
 /** Every class once, in the order of the findings. */

@@ -7,6 +7,7 @@ import { Panel } from '../../components/Panel'
 import { textLink } from '../../components/styles'
 import { useQueryError } from '../../hooks/useQueryError'
 import { InspectionTable } from '../inspections/InspectionTable'
+import { NewInspectionLink } from '../inspections/NewInspectionLink'
 import { useRecentInspections } from './useRecentInspections'
 
 export function RecentInspections() {
@@ -28,9 +29,7 @@ export function RecentInspections() {
         <LoadingState label="Loading recent inspections…" />
       ) : query.data.items.length === 0 ? (
         <EmptyState title="No inspections yet">
-          <Link to="/inspections/new" className={textLink}>
-            Create the first inspection
-          </Link>
+          <NewInspectionLink isFirst />
         </EmptyState>
       ) : (
         <InspectionTable label="Recent inspections" inspections={query.data.items} />

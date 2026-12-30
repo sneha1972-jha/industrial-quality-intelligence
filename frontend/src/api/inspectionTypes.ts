@@ -33,6 +33,8 @@ export interface Inspection {
   batch_reference: string | null
   status: Status
   review_status: ReviewStatus
+  /** Null for inspections from the time before accounts existed */
+  created_by: string | null
   created_at: string
   updated_at: string
   images: InspectionImage[]
@@ -77,6 +79,7 @@ export function isInspection(value: unknown): value is Inspection {
     (value.batch_reference === null || typeof value.batch_reference === 'string') &&
     isOneOf(STATUSES, value.status) &&
     isOneOf(REVIEW_STATUSES, value.review_status) &&
+    (value.created_by === null || typeof value.created_by === 'string') &&
     isDate(value.created_at) &&
     isDate(value.updated_at) &&
     Array.isArray(value.images) &&

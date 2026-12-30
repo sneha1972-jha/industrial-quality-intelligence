@@ -5,8 +5,9 @@ import { errorMessage } from '../../api/errorMessage'
 import { type Decision, DECISIONS, type Verdict, VERDICTS } from '../../api/reviews'
 import { primaryButton, secondaryButton, textInput } from '../../components/styles'
 import { findingName, formatScore } from '../analysis/labels'
+import { useAccount } from '../auth/session'
 import { Choice } from './Choice'
-import { DECISION_LABELS, VERDICT_LABELS } from './labels'
+import { DECISION_LABELS, reviewerName, VERDICT_LABELS } from './labels'
 import { useCreateReview } from './queries'
 
 interface ReviewFormProps {
@@ -19,10 +20,10 @@ interface ReviewFormProps {
 /** Records the decision of a person. Nothing is selected in advance. */
 export function ReviewForm({ inspectionId, analysis, onSelect }: ReviewFormProps) {
   const id = useId()
+  const account = useAccount()
   const create = useCreateReview(inspectionId)
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
   const [decision, setDecision] = useState<Decision | null>(null)
-  const [reviewer, setReviewer] = useState('')
   const [notes, setNotes] = useState('')
   const [showProblems, setShowProblems] = useState(false)
 
@@ -34,7 +35,6 @@ export function ReviewForm({ inspectionId, analysis, onSelect }: ReviewFormProps
   const problems = [
     findings.length < detections.length && 'Accept, reject or flag every finding.',
     decision === null && 'Choose an overall decision.',
-    reviewer.trim() === '' && 'Enter your name.',
   ].filter((problem) => problem !== false)
 
   function submit(event: SubmitEvent) {
@@ -45,7 +45,6 @@ export function ReviewForm({ inspectionId, analysis, onSelect }: ReviewFormProps
     create.mutate(
       {
         analysis_id: analysis?.id ?? null,
-        reviewer: reviewer.trim(),
         decision,
         notes: notes.trim() || null,
         findings,
@@ -94,23 +93,10 @@ export function ReviewForm({ inspectionId, analysis, onSelect }: ReviewFormProps
         value={decision}
         onChange={setDecision}
       />
-      <div>
-        <label htmlFor={`${id}-reviewer`} className="mb-1 block text-sm font-medium">
-          Your name
-        </label>
-        <input
-          id={`${id}-reviewer`}
-          value={reviewer}
-          onChange={({ target }) => setReviewer(target.value)}
-          maxLength={100}
-          autoComplete="name"
-          aria-describedby={`${id}-reviewer-hint`}
-          className={textInput}
-        />
-        <p id={`${id}-reviewer-hint`} className="mt-1 text-sm text-muted">
-          The name is saved as typed. Without a login, nobody verifies it.
-        </p>
-      </div>
+      <p className="text-sm text-muted">
+        The decision is saved under your name:{' '}
+        <span className="font-medium text-ink">{reviewerName(account)}</span>
+      </p>
       <div>
         <label htmlFor={`${id}-notes`} className="mb-1 block text-sm font-medium">
           Notes (optional)

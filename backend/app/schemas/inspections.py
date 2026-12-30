@@ -54,6 +54,8 @@ class InspectionResponse(BaseModel):
     batch_reference: str | None
     status: InspectionStatus
     review_status: ReviewStatus
+    # Null for inspections from the time before accounts existed
+    created_by: str | None
     created_at: datetime
     updated_at: datetime
     images: list[ImageResponse]

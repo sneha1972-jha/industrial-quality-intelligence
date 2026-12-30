@@ -42,7 +42,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       <section
         aria-label="Notifications"
         aria-live="polite"
-        className="fixed right-4 bottom-4 z-10 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
+        className="fixed right-4 bottom-4 z-10 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 print:hidden"
       >
         {notifications.map((item) => (
           <Toast key={item.id} notification={item} onDismiss={dismiss} />

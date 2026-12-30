@@ -3,6 +3,7 @@ import { type Ref, useId } from 'react'
 import { secondaryButton } from '../../components/styles'
 import { formatBytes, formatDimensions } from '../../format'
 import { useLocalImage } from '../../hooks/useLocalImage'
+import { CameraCapture } from '../camera/CameraCapture'
 import type { ImageSize } from './checkImage'
 import { FieldError } from './FieldError'
 
@@ -16,6 +17,10 @@ interface ImageFieldProps {
   isChecking: boolean
   error: string | undefined
   inputRef: Ref<HTMLInputElement>
+  isCameraOpen: boolean
+  onOpenCamera: () => void
+  onCloseCamera: () => void
+  /** Uploaded files and camera photos take the same way from here. */
   onSelect: (file: File) => void
   onRemove: () => void
 }
@@ -25,6 +30,9 @@ export function ImageField({
   isChecking,
   error,
   inputRef,
+  isCameraOpen,
+  onOpenCamera,
+  onCloseCamera,
   onSelect,
   onRemove,
 }: ImageFieldProps) {
@@ -32,7 +40,7 @@ export function ImageField({
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-medium">
-        {selected ? 'Replace image' : 'Image'}
+        {selected ? 'Replace image' : 'Upload image'}
       </label>
       <input
         id={id}
@@ -53,10 +61,22 @@ export function ImageField({
         JPEG or PNG, not animated, up to 20 MB, from 32 × 32 pixels to 25 megapixels
       </p>
       <FieldError id={`${id}-error`} message={error} />
+      {!isCameraOpen && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm font-medium">{selected ? 'Or take a new photo' : 'Or'}</p>
+          <button type="button" onClick={onOpenCamera} className={secondaryButton}>
+            Take photo
+          </button>
+        </div>
+      )}
       <p role="status" className="text-sm text-muted">
         {isChecking && 'Checking image…'}
       </p>
-      {selected && <Preview image={selected} onRemove={onRemove} />}
+      {isCameraOpen ? (
+        <CameraCapture onConfirm={onSelect} onCancel={onCloseCamera} />
+      ) : (
+        selected && <Preview image={selected} onRemove={onRemove} />
+      )}
     </div>
   )
 }

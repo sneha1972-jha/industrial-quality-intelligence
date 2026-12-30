@@ -74,6 +74,19 @@ Rules that keep the parts independent:
 4. Image files are never stored inside PostgreSQL.
 5. If no model is available, the inspection fails with a clear reason. Results are never invented.
 
+## Camera, guidance and report
+
+These parts exist only in the frontend and use the documented API:
+
+| Part | Task |
+| --- | --- |
+| `features/camera/` | Takes one photo and hands it over as a file. The upload does not know the difference. |
+| `features/guidance/` | Versioned advisory texts for each defect class. No connection to the model or to reviews. |
+| `features/report/` | Shows stored data and guidance as a printable document. Changes nothing. |
+
+The report keeps three sources apart: the AI model, the rule set and people. See
+[decision 0006](../decisions/0006-camera-and-report.md).
+
 ## Roadmap
 
 | Phase | Scope |
@@ -83,6 +96,7 @@ Rules that keep the parts independent:
 | 4 | Inspection interface: dashboard, list, creation and detail pages |
 | 5 | Steel defect model: dataset checks, training and evaluation. **First version is a prototype** |
 | 6 | Inference service, backend integration, defect overlay and review |
-| 7 | Hardening: login, roles, audit trail, Docker and monitoring |
-| 8 | Weld and casting models |
-| 9 | Advanced radiographic inspection |
+| 7 | Camera, evidence of every finding, advisory guidance and printable report |
+| 8 | Hardening: login, roles, audit trail, Docker and monitoring |
+| 9 | Weld and casting models |
+| 10 | Advanced radiographic inspection |

@@ -21,14 +21,14 @@ export function AppShell() {
   }, [pathname])
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen print:min-h-0 bg-canvas text-ink">
       <a
         href="#main"
         className="sr-only rounded bg-surface px-4 py-2 font-medium text-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
       >
         Skip to content
       </a>
-      <header className="border-b border-line bg-surface">
+      <header className="print:hidden border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 px-6">
           <div className="flex flex-wrap items-baseline gap-x-4 py-4">
             <span className="border-l-4 border-accent pl-2 text-lg font-semibold">IQIP</span>
@@ -48,7 +48,12 @@ export function AppShell() {
           </nav>
         </div>
       </header>
-      <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-7xl px-6 py-8 outline-none">
+      <main
+        id="main"
+        ref={main}
+        tabIndex={-1}
+        className="mx-auto max-w-7xl px-6 py-8 outline-none print:p-0"
+      >
         <Outlet />
       </main>
       <ScrollRestoration />

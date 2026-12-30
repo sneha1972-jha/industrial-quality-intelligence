@@ -5,7 +5,8 @@ import { findingName, formatScore } from './labels'
 interface FindingOverlayProps {
   analysis: SucceededAnalysis
   selectedId: string | null
-  onSelect: (id: string) => void
+  /** Without it, the boxes are only a picture, for example in a report. */
+  onSelect?: (id: string) => void
 }
 
 /** Boxes over the image. The parent must have exactly the size of the displayed image. */
@@ -23,6 +24,22 @@ export function FindingOverlay({ analysis, selectedId, onSelect }: FindingOverla
         // Near the top edge there is no space above the box, near the right edge none beside it.
         const vertical = item.y1 / image.height < 0.12 ? 'top-0' : 'bottom-full'
         const horizontal = item.x1 / image.width > 0.6 ? '-right-0.5' : '-left-0.5'
+        const style = boxPosition(item, image)
+        const frame = `absolute border-2 shadow-[0_0_0_1px_#000,inset_0_0_0_1px_#000] ${color}`
+        const label = (
+          <span
+            className={`absolute px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${vertical} ${horizontal} ${labelColor}`}
+          >
+            {item.position} · {item.class_label} {formatScore(item.confidence)}
+          </span>
+        )
+        if (!onSelect) {
+          return (
+            <div key={item.id} style={style} className={frame}>
+              {label}
+            </div>
+          )
+        }
         return (
           <button
             key={item.id}
@@ -30,14 +47,10 @@ export function FindingOverlay({ analysis, selectedId, onSelect }: FindingOverla
             aria-label={findingName(item)}
             aria-pressed={isSelected}
             onClick={() => onSelect(item.id)}
-            style={boxPosition(item, image)}
-            className={`absolute border-2 shadow-[0_0_0_1px_#000,inset_0_0_0_1px_#000] hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${color}`}
+            style={style}
+            className={`${frame} hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
           >
-            <span
-              className={`absolute px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${vertical} ${horizontal} ${labelColor}`}
-            >
-              {item.position} · {item.class_label} {formatScore(item.confidence)}
-            </span>
+            {label}
           </button>
         )
       })}

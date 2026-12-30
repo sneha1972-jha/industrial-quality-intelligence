@@ -2,9 +2,9 @@
 
 AI-Powered Industrial Quality Inspection and Defect Detection Platform.
 
-**Current status: Phase 6, AI analysis and human review.** Inspectors can record inspections with an
-image, start an analysis of steel surfaces, see possible defects on the image and record their own
-decision. The first trained model, `gc10-resnet50-1333` 1.0.0, works with the application. **It is an
+**Current status: Phase 7, camera and inspection report.** Inspectors can upload or photograph a part,
+start an analysis of steel surfaces, see the evidence of every possible defect, record their own decision
+and print a report with advisory guidance. The first trained model, `gc10-resnet50-1333` 1.0.0, works with the application. **It is an
 experimental prototype and not ready for production:** on the test images it missed 47% of the known
 defects. See its [results](ml/README.md#results-of-version-100). The weights are not in Git, so a new
 copy starts in mock mode with invented, clearly labelled results. Login is not implemented yet.
@@ -21,6 +21,7 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 | [Decision 0003](docs/decisions/0003-inspection-interface.md) | Inspection interface |
 | [Decision 0004](docs/decisions/0004-steel-defect-model.md) | Steel defect model |
 | [Decision 0005](docs/decisions/0005-inference-and-review.md) | AI analysis and human review |
+| [Decision 0006](docs/decisions/0006-camera-and-report.md) | Camera, report and advisory guidance |
 | [Inference service](inference/README.md) | Mock mode, settings, connecting the trained model |
 | [Steel defect model](ml/README.md) | Dataset, training in Google Colab, evaluation, model package |
 
@@ -171,20 +172,34 @@ service are ready. Select a value, such as
 
 1. Select **New inspection**.
 2. Choose the target, imaging method and inspection stage. A batch reference is optional.
-3. Choose a JPEG or PNG image up to 20 MB, from 32 x 32 pixels up to 25 megapixels. A preview
-   appears, and you can replace or remove the image.
+3. Upload a JPEG or PNG image up to 20 MB, from 32 x 32 pixels up to 25 megapixels, or select **Take
+   photo**. A preview appears, and you can replace or remove the image.
 4. Select **Create inspection**. After the upload, the page of the new inspection opens.
 
 Inspections cannot be changed or deleted. If the connection breaks during an upload, check the list
 before you submit again, because the inspection may already have been saved.
+
+**Take a photo.**
+
+1. Select **Take photo** and allow the camera when the browser asks.
+2. If there are several cameras, such as front and rear, choose one.
+3. Select **Capture**, check the photo, then select **Use photo** or **Retake**.
+
+- The camera runs only while its live picture is visible. It switches off after a capture, when you
+  cancel or leave the page, and when the page is in the background.
+- Nothing is sent before you confirm the photo and select **Create inspection**. The photo is then a
+  JPEG file with the same limits, checks and analysis as an uploaded file.
+- Browsers only offer the camera on https addresses and on localhost, so use the camera of the computer
+  that runs IQIP. A phone cannot connect yet, because the application must stay on one computer.
+- The model was trained on line-scan images. Its quality on camera photos is not known.
 
 **Find an inspection.** Select **Inspections**, then filter by target, imaging method, stage,
 status or human review. The batch reference search finds only complete, exact references. Select an inspection ID to
 see all details and the original image.
 
 **Analyse an image.** Open an inspection of a steel surface and select **Start analysis**. The page
-updates by itself. Numbered boxes show possible defects. Select one, on the image or in the list, to see
-it enlarged. The page also shows the exact model, its version and its SHA-256.
+updates by itself. Numbered boxes show possible defects, and every finding has a card with an enlarged
+cut-out, its class, score and position. Select a finding to mark it on the image. The page also shows the exact model, its version and its SHA-256.
 
 - Welds, castings and radiographic images are never sent to the model.
 - Scores only sort the findings. They are not probabilities.
@@ -195,6 +210,17 @@ it enlarged. The page also shows the exact model, its version and its SHA-256.
 **Review an inspection.** Accept, reject or flag each finding, choose the overall decision, enter your
 name and select **Save review**. Only a person decides about a part. Every review stays in the history.
 Inspections without AI support can be reviewed too.
+
+**Use the guidance.** For each detected class, a versioned rule set suggests what to examine next. It
+always starts with "Hold for qualified human review" and never accepts, rejects or scraps a part. The
+texts are preliminary and not a validated repair procedure. Punching holes and weld lines may be planned
+features. The responsible qualified reviewer decides, may disagree, and that decision is stored
+separately. Without a login, the typed name is not verified.
+
+**Print a report.** Open an inspection, select **Report**, then **Print / Save as PDF**. For a file,
+choose "Save as PDF" as the printer. The report separates AI findings, advisory guidance and human
+decisions. It is created from the stored data each time and is not saved, so keep the PDF file if you
+need the exact document.
 
 ### How the frontend uses the API
 
@@ -269,6 +295,8 @@ see the [training guide](ml/README.md).
 - **`internal_error` after an update:** apply new migrations with `alembic upgrade head`.
 - **"AI service unavailable":** start the inference service (terminal 3).
 - **"No AI model":** open http://127.0.0.1:8100/health, which explains the reason.
+- **The camera does not start:** open the application with `localhost`, allow the camera in the settings of
+  the browser for this page, and close other programs that use it. Uploading a file always works.
 - **An analysis stays "Processing" after a crash:** wait six minutes, then select **Start again**.
 - **Port 5173 or 8000 is in use:** stop the other program, or use other ports. The frontend does not
   switch ports by itself, because the backend only accepts requests from the configured address.

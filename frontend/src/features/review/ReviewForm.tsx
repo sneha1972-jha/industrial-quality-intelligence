@@ -104,8 +104,12 @@ export function ReviewForm({ inspectionId, analysis, onSelect }: ReviewFormProps
           onChange={({ target }) => setReviewer(target.value)}
           maxLength={100}
           autoComplete="name"
+          aria-describedby={`${id}-reviewer-hint`}
           className={textInput}
         />
+        <p id={`${id}-reviewer-hint`} className="mt-1 text-sm text-muted">
+          The name is saved as typed. Without a login, nobody verifies it.
+        </p>
       </div>
       <div>
         <label htmlFor={`${id}-notes`} className="mb-1 block text-sm font-medium">

@@ -151,6 +151,63 @@ it('shows one finding in detail, selected on the image or in the list', async ()
   expect(details).not.toHaveTextContent('%')
 })
 
+it('shows the evidence of every finding at once and selects the first one', async () => {
+  open({ items: [makeAnalysis(inspection)] })
+  await screen.findByText('2 possible defects')
+  await loadImage()
+
+  for (const button of screen.getAllByRole('button', { name: /^Finding 1/ })) {
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+  }
+  for (const button of screen.getAllByRole('button', { name: /^Finding 2/ })) {
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+  }
+  const first = screen.getByRole('region', { name: 'Details of finding 1' })
+  expect(within(first).getByRole('img', { name: 'Enlarged area of finding 1' })).toBeVisible()
+  expect(first).toHaveTextContent('x 120 to 360, y 80 to 480 px')
+  expect(screen.getByRole('img', { name: 'Enlarged area of finding 2' })).toBeVisible()
+  expect(screen.getByText(/It is not a probability/)).toBeInTheDocument()
+})
+
+it('selects the first finding of a new result again', async () => {
+  const backend = open({ items: [makeAnalysis(inspection)] })
+  await screen.findByText('2 possible defects')
+  fireEvent.click(screen.getByRole('button', { name: /^Finding 2/ }))
+  backend.analyses.set(inspection.id, {
+    supported: true,
+    can_start: true,
+    items: [
+      makeAnalysis(inspection, { id: 'analysis-2', detections: [makeDetection(1, { id: 'new' })] }),
+    ],
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Replace test result' }))
+
+  await screen.findByText('1 possible defect')
+  expect(screen.getByRole('button', { name: /^Finding 1/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('shows no enlarged area if the image has another size', async () => {
+  open({ items: [makeAnalysis(inspection, { detections: [makeDetection(1)] })] })
+  const crop = await screen.findByRole('img', { name: 'Enlarged area of finding 1' })
+  Object.defineProperties(crop, { naturalWidth: { value: 5 }, naturalHeight: { value: 5 } })
+  fireEvent.load(crop)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('The enlarged area cannot be shown')
+})
+
+it('shows advice next to the review without answering it', async () => {
+  open({ items: [makeAnalysis(inspection)] })
+  const advice = await screen.findByRole('region', { name: 'Advisory guidance' })
+
+  expect(advice).toHaveTextContent('From the versioned rule set 1.0.0, not from the AI model')
+  expect(advice).toHaveTextContent('Hold for qualified human review')
+  expect(advice).toHaveTextContent('may disagree')
+  expect(advice).toHaveTextContent('Your decision is recorded separately')
+  expect(within(advice).getAllByRole('group')).toHaveLength(2)
+  for (const option of screen.getAllByRole('radio')) expect(option).not.toBeChecked()
+  expect(screen.getByLabelText('Your name')).toHaveAccessibleDescription(/nobody verifies it/)
+})
+
 it('says clearly that a mock result is not real, and can replace it', async () => {
   const backend = open({ items: [makeAnalysis(inspection)] })
 
@@ -192,6 +249,8 @@ it('does not call steel without findings free of defects', async () => {
 
   expect(await screen.findByText('No findings')).toBeInTheDocument()
   expect(screen.getByText(/does not prove that the steel is free of defects/)).toBeInTheDocument()
+  expect(screen.getByText(/no proof of defect-free material/)).toBeInTheDocument()
+  expect(screen.queryByText(/Hold for/)).not.toBeInTheDocument()
   // A person still has to decide, and nothing is chosen in advance.
   for (const option of screen.getAllByRole('radio')) expect(option).not.toBeChecked()
 })

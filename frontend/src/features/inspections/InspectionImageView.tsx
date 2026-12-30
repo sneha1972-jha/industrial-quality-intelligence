@@ -25,7 +25,7 @@ export function InspectionImageView({ image, overlay }: InspectionImageViewProps
 
   return (
     <div className="space-y-4">
-      <div className="relative flex min-h-72 items-center justify-center overflow-hidden rounded border border-line bg-raised">
+      <div className="relative flex min-h-72 items-center print:min-h-0 justify-center overflow-hidden rounded border border-line bg-raised">
         {state === 'failed' ? (
           <div className="p-6 text-center">
             <div role="alert">
@@ -70,7 +70,12 @@ export function InspectionImageView({ image, overlay }: InspectionImageViewProps
         )}
       </div>
       {state === 'loaded' && (
-        <a href={url} target="_blank" rel="noreferrer" className={`text-sm ${textLink}`}>
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className={`text-sm print:hidden ${textLink}`}
+        >
           Open original in a new tab
         </a>
       )}

@@ -47,6 +47,17 @@ export function cropAround(box: Box, image: Size): Box {
   }
 }
 
+/** Place the box itself inside its crop. */
+export function boxInCrop(box: Box, crop: Box): CSSProperties {
+  const moved = {
+    x1: box.x1 - crop.x1,
+    y1: box.y1 - crop.y1,
+    x2: box.x2 - crop.x1,
+    y2: box.y2 - crop.y1,
+  }
+  return boxPosition(moved, { width: crop.x2 - crop.x1, height: crop.y2 - crop.y1 })
+}
+
 /** Enlarge and move the image so that exactly the crop fills its frame. */
 export function cropPosition(crop: Box, image: Size): CSSProperties {
   const width = crop.x2 - crop.x1

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iqip-inference"
+version = "0.1.0"
+description = "Runs the IQIP steel surface defect model, separate from the backend"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.168.5",
+    "iqip-steel-defects==0.1.0", # from the folder ../ml, which also brings PyTorch
+    "pydantic-settings==2.16.4",
+    "uvicorn==0.58.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx2==2.18.2", # required by FastAPI's TestClient
+    "jsonschema==4.26.0",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["iqip_inference*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# Matplotlib, used by steel_defects, still uses old names of this package. That is harmless.
+filterwarnings = ["ignore::pyparsing.warnings.PyparsingDeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/W: style, F: likely bugs, I: import order, B: common pitfalls, UP: modern syntax
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+files = ["iqip_inference", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema.*", "steel_defects.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true

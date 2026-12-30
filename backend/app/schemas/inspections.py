@@ -12,6 +12,7 @@ from app.core.inspection_types import (
     InspectionStage,
     InspectionStatus,
     InspectionTarget,
+    ReviewStatus,
 )
 
 
@@ -52,6 +53,7 @@ class InspectionResponse(BaseModel):
     stage: InspectionStage
     batch_reference: str | None
     status: InspectionStatus
+    review_status: ReviewStatus
     created_at: datetime
     updated_at: datetime
     images: list[ImageResponse]

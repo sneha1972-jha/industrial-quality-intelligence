@@ -1,10 +1,23 @@
 import { type ReactNode, type SubmitEvent, useId, useState } from 'react'
 
 import type { InspectionFilters } from '../../api/inspections'
-import { IMAGING_METHODS, isOneOf, STAGES, STATUSES, TARGETS } from '../../api/inspectionTypes'
+import {
+  IMAGING_METHODS,
+  isOneOf,
+  REVIEW_STATUSES,
+  STAGES,
+  STATUSES,
+  TARGETS,
+} from '../../api/inspectionTypes'
 import { secondaryButton, textInput } from '../../components/styles'
 import { checkBatchReference } from './batchReference'
-import { IMAGING_METHOD_LABELS, STAGE_LABELS, STATUS_LABELS, TARGET_LABELS } from './labels'
+import {
+  IMAGING_METHOD_LABELS,
+  REVIEW_STATUS_LABELS,
+  STAGE_LABELS,
+  STATUS_LABELS,
+  TARGET_LABELS,
+} from './labels'
 
 interface FilterBarProps {
   filters: InspectionFilters
@@ -15,7 +28,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
   const isFiltered = Object.values(filters).some(Boolean)
 
   return (
-    <div className="mb-4 grid gap-4 rounded border border-slate-300 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mb-4 grid gap-4 rounded border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
       <SelectFilter
         label="Target"
         options={TARGETS}
@@ -43,6 +56,13 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
         labels={STATUS_LABELS}
         value={filters.status}
         onChange={(status) => onChange({ ...filters, status })}
+      />
+      <SelectFilter
+        label="Human review"
+        options={REVIEW_STATUSES}
+        labels={REVIEW_STATUS_LABELS}
+        value={filters.review_status}
+        onChange={(review_status) => onChange({ ...filters, review_status })}
       />
       <BatchSearch
         // Start again with the applied value when it changes elsewhere, such as "Clear filters".
@@ -119,7 +139,7 @@ function BatchSearch({ applied, onSearch, children }: BatchSearchProps) {
   }
 
   return (
-    <form role="search" onSubmit={search} className="sm:col-span-2 lg:col-span-4">
+    <form role="search" onSubmit={search} className="sm:col-span-2 lg:col-span-5">
       <label htmlFor={id} className="mb-1 block text-sm font-medium">
         Batch reference
       </label>
@@ -140,7 +160,7 @@ function BatchSearch({ applied, onSearch, children }: BatchSearchProps) {
       </div>
       <p
         id={`${id}-hint`}
-        className={`mt-1 text-sm ${error === null ? 'text-slate-600' : 'text-red-800'}`}
+        className={`mt-1 text-sm ${error === null ? 'text-muted' : 'text-critical'}`}
       >
         {error ?? 'Enter the complete reference. Capital letters matter.'}
       </p>

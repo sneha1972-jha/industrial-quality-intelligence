@@ -14,7 +14,7 @@ export function TotalInspections() {
       <p className="text-4xl font-semibold tabular-nums">
         {total === undefined ? '–' : formatCount(total)}
       </p>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-muted">
         {failure ? 'Not available' : total === undefined ? 'Loading…' : 'Stored in the database'}
       </p>
     </Panel>

@@ -4,7 +4,7 @@ import type { Inspection } from '../../api/inspectionTypes'
 import { textLink } from '../../components/styles'
 import { formatDateTime } from '../../format'
 import { IMAGING_METHOD_LABELS, shortId, STAGE_LABELS, TARGET_LABELS } from './labels'
-import { StatusBadge } from './StatusBadge'
+import { ReviewBadge, StatusBadge } from './StatusBadge'
 
 const COLUMNS = [
   'Inspection ID',
@@ -12,7 +12,8 @@ const COLUMNS = [
   'Imaging method',
   'Stage',
   'Batch reference',
-  'Status',
+  'Analysis',
+  'Human review',
   'Created',
 ]
 
@@ -28,10 +29,10 @@ export function InspectionTable({ label, inspections }: InspectionTableProps) {
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded border border-slate-300 bg-white focus-visible:outline-2 focus-visible:outline-sky-700"
+      className="overflow-x-auto rounded border border-line bg-surface focus-visible:outline-2 focus-visible:outline-accent"
     >
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-300 bg-slate-100 text-xs text-slate-700">
+        <thead className="border-b border-line bg-raised text-xs text-muted">
           <tr>
             {COLUMNS.map((column) => (
               <th
@@ -44,9 +45,9 @@ export function InspectionTable({ label, inspections }: InspectionTableProps) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-line">
           {inspections.map((inspection) => (
-            <tr key={inspection.id} className="hover:bg-slate-50">
+            <tr key={inspection.id} className="hover:bg-raised">
               <th scope="row" className="px-2 py-3 lg:px-4 font-normal">
                 <Link
                   to={`/inspections/${inspection.id}`}
@@ -66,10 +67,13 @@ export function InspectionTable({ label, inspections }: InspectionTableProps) {
                 {STAGE_LABELS[inspection.stage]}
               </td>
               <td className="max-w-56 min-w-24 px-2 py-3 lg:px-4 break-words">
-                {inspection.batch_reference ?? <span className="text-slate-500">None</span>}
+                {inspection.batch_reference ?? <span className="text-muted">None</span>}
               </td>
               <td className="px-2 py-3 lg:px-4">
                 <StatusBadge status={inspection.status} />
+              </td>
+              <td className="px-2 py-3 lg:px-4">
+                <ReviewBadge status={inspection.review_status} />
               </td>
               <td className="px-2 py-3 lg:px-4 lg:whitespace-nowrap">
                 <time dateTime={inspection.created_at}>

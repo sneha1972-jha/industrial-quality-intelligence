@@ -16,6 +16,7 @@ from app.core.inspection_types import (
     InspectionStage,
     InspectionStatus,
     InspectionTarget,
+    ReviewStatus,
 )
 from app.db.models import Image, Inspection
 from tests import database
@@ -89,7 +90,10 @@ def test_migrations_can_be_reversed_and_match_the_models(
     finally:
         command.upgrade(config, "head")
 
-    assert set(inspect(engine).get_table_names()) == {"alembic_version", "images", "inspections"}
+    assert set(inspect(engine).get_table_names()) == {
+        *("alembic_version", "images", "inspections"),
+        *("analyses", "detections", "reviews", "review_findings"),
+    }
     command.check(config)  # fails if the models contain a change without a migration
 
 
@@ -134,6 +138,7 @@ def test_one_inspection_can_have_several_images(engine: Engine) -> None:
         ("imaging_method", list(ImagingMethod)),
         ("stage", list(InspectionStage)),
         ("status", list(InspectionStatus)),
+        ("review_status", list(ReviewStatus)),
     ],
 )
 def test_database_accepts_exactly_the_known_values(

@@ -3,9 +3,11 @@
 from fastapi import APIRouter, Request
 from sqlalchemy import text
 
+from app.core.errors import ApiError
 from app.db.session import SessionDependency
+from app.integrations.inference import InferenceClient
 from app.schemas.errors import ErrorResponse
-from app.schemas.health import HealthResponse, ReadinessResponse
+from app.schemas.health import HealthResponse, InferenceHealthResponse, ReadinessResponse
 
 router = APIRouter(tags=["health"])
 
@@ -21,3 +23,20 @@ def get_readiness(session: SessionDependency) -> ReadinessResponse:
     """Report whether the database answers. If not, the response is a 503 error."""
     session.execute(text("SELECT 1"))
     return ReadinessResponse(status="ready", database="ok")
+
+
+@router.get("/health/inference", responses={503: {"model": ErrorResponse}})
+def get_inference_health(request: Request) -> InferenceHealthResponse:
+    """Report which model the inference service uses. If it has none, this is a 503 error."""
+    client: InferenceClient = request.app.state.inference_client
+    health = client.health()
+    if health is None:
+        raise ApiError(503, "inference_unavailable", "The inference service is not available")
+    if health.kind is None or health.model is None:
+        raise ApiError(503, "model_unavailable", "The inference service has no usable model")
+    return InferenceHealthResponse(
+        status="ready",
+        model_kind=health.kind,
+        model_name=health.model.name,
+        model_version=health.model.version,
+    )

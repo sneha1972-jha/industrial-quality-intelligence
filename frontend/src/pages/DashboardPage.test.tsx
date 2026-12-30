@@ -35,6 +35,50 @@ it('shows the real total, breakdowns and newest inspections', async () => {
   expect(within(table).getByRole('link', { name: '0001aaaa' })).toBeInTheDocument()
 })
 
+it('shows the progress of the analyses and what people still have to review', async () => {
+  startFakeBackend([
+    makeInspection(1, { status: 'processing' }),
+    makeInspection(2, { status: 'completed' }),
+    makeInspection(3, { status: 'completed' }),
+    makeInspection(4, { status: 'completed', review_status: 'rejected' }),
+  ])
+  renderApp('/')
+
+  const breakdown = panel('Inspection breakdown')
+  const awaiting = await within(breakdown).findByRole('link', { name: 'Awaiting review' })
+  expect(awaiting.parentElement).toHaveTextContent('Awaiting review2')
+  expect(awaiting).toHaveAttribute(
+    'href',
+    '/inspections?status=completed&review_status=not_reviewed',
+  )
+  const text = (name: string) =>
+    within(breakdown).getByRole('link', { name }).parentElement?.textContent
+  expect(text('Processing')).toBe('Processing1')
+  expect(text('Completed')).toBe('Completed3')
+  expect(text('Rejected by a person')).toBe('Rejected by a person1')
+})
+
+it('says when the AI service only invents results', async () => {
+  startFakeBackend()
+  renderApp('/')
+
+  expect(
+    await within(panel('System status')).findByText('Mock mode: results are invented for testing'),
+  ).toBeInTheDocument()
+})
+
+it.each([
+  ['inference_unavailable', 'AI service unavailable'],
+  ['model_unavailable', 'No AI model'],
+  ['internal_error', 'AI service status unknown'],
+])('explains the AI service problem %s', async (code, title) => {
+  const backend = startFakeBackend()
+  backend.overrides.set('/health/inference', () => apiError(503, code, 'Not available'))
+  renderApp('/')
+
+  expect(await within(panel('System status')).findByText(title)).toBeInTheDocument()
+})
+
 it('offers the first inspection when there are none', async () => {
   startFakeBackend([])
   renderApp('/')

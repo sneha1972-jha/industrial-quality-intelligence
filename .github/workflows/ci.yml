@@ -112,6 +112,38 @@ jobs:
       - name: Test
         run: python -m pytest
 
+  inference:
+    name: Inference service
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: inference
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            inference/pyproject.toml
+            ml/pyproject.toml
+      - name: Install dependencies
+        run: >-
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu
+          "torch==2.14.0+cpu" "torchvision==0.29.0+cpu" -e ../ml -e ".[dev]"
+      - name: Check dependency compatibility
+        run: python -m pip check
+      - name: Lint
+        run: python -m ruff check .
+      - name: Check formatting
+        run: python -m ruff format --check .
+      - name: Check types
+        run: python -m mypy
+      - name: Test
+        # Uses invented results and random weights. A trained model is never downloaded.
+        run: python -m pytest
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

@@ -112,3 +112,31 @@ def test_relative_storage_folder_starts_at_the_repository(monkeypatch: pytest.Mo
     monkeypatch.chdir(Path(REPOSITORY_ROOT.anchor))
 
     assert Settings(_env_file=None).image_storage_dir == REPOSITORY_ROOT / "data" / "images"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://inference.example.com",
+        "http://192.168.1.5:8100",
+        "http://127.0.0.1.evil.test:8100",
+        "http://user:pw@127.0.0.1:8100",
+        "http://127.0.0.1:8100/path",
+        "http://127.0.0.1:8100?x=1",
+        "file:///etc/passwd",
+        "",
+    ],
+)
+def test_inference_service_must_be_on_this_computer(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IQIP_INFERENCE_URL", url)
+
+    with pytest.raises(ValidationError, match="inference_url"):
+        Settings(_env_file=None)
+
+
+def test_inference_service_address_is_normalized() -> None:
+    settings = Settings(_env_file=None, inference_url="http://localhost:9000/")
+
+    assert settings.inference_url == "http://localhost:9000"

@@ -34,12 +34,14 @@ GRANT USAGE, CREATE ON SCHEMA public TO iqip_app;
 \quit
 ```
 
-Then set both database addresses in `.env`, as described in the [README](../README.md#3-configuration).
+Then set both database addresses in `.env`, as described in the [README](../README.md#4-configuration).
 
 ## Tables
 
 ```text
 inspections 1 ───< images
+inspections 1 ───< analyses 1 ───< detections
+inspections 1 ───< reviews  1 ───< review_findings >─── 1 detections
 ```
 
 | `inspections` | Meaning |
@@ -49,7 +51,8 @@ inspections 1 ───< images
 | `imaging_method` | `visual` or `radiographic` |
 | `stage` | `incoming`, `in_process` or `final` |
 | `batch_reference` | Optional, up to 100 characters |
-| `status` | `pending`, `processing`, `completed` or `failed`. Only `pending` is used so far. |
+| `status` | `pending`, `processing`, `completed` or `failed`. Progress of the newest analysis, not a quality decision. |
+| `review_status` | `not_reviewed`, `accepted`, `rejected` or `needs_follow_up`. Copy of the newest human decision about the newest result. |
 | `created_at`, `updated_at` | Time with time zone, returned in UTC |
 
 | `images` | Meaning |
@@ -63,7 +66,35 @@ inspections 1 ───< images
 | `created_at` | Time with time zone |
 
 `width` and `height` describe the stored pixels. A photo may also contain a rotation instruction,
-which these values and future defect positions must treat consistently.
+so the upright image can have swapped sides.
+
+| `analyses` | One attempt to analyse an image. Old attempts are never changed. |
+| --- | --- |
+| `inspection_id`, `image_id` | What was analysed |
+| `status` | `running`, `succeeded` or `failed`. The database allows one `running` per inspection. |
+| `created_at`, `started_at`, `finished_at` | Times |
+| `error_code` | Required after a failure |
+| `model_kind`, `model_name`, `model_version`, `model_sha256` | The exact model. Required after a success. |
+| `schema_version`, `confidence_threshold` | How the result was made |
+| `image_width`, `image_height` | Size of the upright image |
+
+| `detections` | One possible defect |
+| --- | --- |
+| `position` | 1 has the highest confidence |
+| `class_id`, `class_name`, `class_label` | Defect class, with the name from the dataset and in English |
+| `confidence` | Score from 0 to 1, not a probability |
+| `x1`, `y1`, `x2`, `y2` | Box in pixels of the upright image |
+
+| `reviews` | One decision of a person. Reviews are only added. |
+| --- | --- |
+| `request_id` | Unique, so that a repeated request is saved once |
+| `analysis_id` | The result that the person saw, or empty |
+| `reviewer` | Typed name, not verified |
+| `decision`, `notes`, `created_at` | The decision |
+
+`review_findings` holds the `verdict` for each detection: `confirmed`, `rejected` or `flagged`.
+
+Model weights are never stored in PostgreSQL. `model_sha256` identifies the exact file.
 
 ## Migrations
 
@@ -82,7 +113,7 @@ Run these commands from `backend/`. They change the `iqip` database named in `.e
 To change the tables:
 
 1. Edit `app/db/models.py`.
-2. Create a draft: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate --rev-id 0002 -m "describe the change"`.
+2. Create a draft: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate --rev-id 0003 -m "describe the change"`.
 3. Review and correct the draft. Alembic does not notice changed `CHECK` constraints, so a new
    allowed value, such as another inspection target, must be added by hand.
 4. Run the tests, which apply, reverse and compare the migrations.

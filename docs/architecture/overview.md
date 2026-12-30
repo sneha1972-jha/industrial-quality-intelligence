@@ -1,19 +1,29 @@
 # Architecture overview
 
-## Current state (Phase 5)
+## Current state (Phase 6)
 
 ```text
-Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ──► PostgreSQL (metadata)
-                                                                 └──► data/images/ (files)
+Browser: React ──HTTP/JSON──► Backend API: FastAPI ──► PostgreSQL (inspections, results, reviews)
+                                   │          └──────► data/images/ (original files)
+                                   ▼ image bytes, only on this computer
+                              Inference service ──► model package (files, not in Git)
 ```
 
-- The backend stores inspections and their original images. See the [API guide](../api.md) and the
-  [database guide](../database.md).
-- The frontend shows a dashboard, the inspection list, a creation form and a page per inspection.
-  It uses only the documented API and shows no number that the backend did not count.
-- Every inspection stays `pending`, and no result is ever invented.
-- The [`ml/` folder](../../ml/README.md) contains the training pipeline for the steel defect model. It
-  is separate: the backend and frontend do not use it. The model has not been trained yet.
+- The backend stores inspections, original images, AI results and human reviews. See the
+  [API guide](../api.md) and the [database guide](../database.md).
+- The [inference service](../../inference/README.md) uses the prediction code of the
+  [`ml/` folder](../../ml/README.md). It knows neither the database nor the frontend.
+- **No trained model is connected yet.** Mock results are labelled in every part of the system.
+
+An analysis runs in these steps:
+
+1. A person starts it. The backend locks the inspection, checks that it is a visual image of a steel
+   surface, saves a `running` analysis and answers at once.
+2. A background worker compares the image file with its checksum and sends it to the service.
+3. The backend checks the answer against the output contract, then saves the result and the exact
+   model in one step. Every failure is saved with a reason.
+4. A person reviews the findings and decides about the part. The AI never does.
+
 - Without authentication, the platform must only run on a developer's own machine.
 
 ### Backend structure
@@ -22,8 +32,8 @@ Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ─�
 | --- | --- |
 | `api/` | Addresses, inputs and outputs |
 | `schemas/` | Format of requests and responses |
-| `services/` | Rules: image checks, creating and finding inspections |
-| `integrations/` | Image files |
+| `services/` | Rules: image checks, inspections, analyses and reviews |
+| `integrations/` | Image files and the inference service |
 | `db/` | Tables, connections and sessions |
 | `core/` | Settings, logging, errors and request checks |
 
@@ -35,11 +45,14 @@ Browser: React + TypeScript  ──HTTP/JSON──►  Backend API: FastAPI ─�
 | `pages/` | One component per address, listed in `routes.tsx` |
 | `features/inspections/` | List, filters, pagination, details, cache keys |
 | `features/create-inspection/` | Form, image checks and upload |
+| `features/analysis/` | Analysis status, boxes on the image, finding details |
+| `features/review/` | Review form and history |
 | `features/dashboard/` | Totals, breakdowns and recent inspections |
-| `features/health/` | Backend and database status |
+| `features/health/` | Backend, database and AI service status |
 | `components/`, `hooks/` | Parts shared by several features |
 
-A feature may use `api/`, `components/`, `hooks/` and the labels and queries of `inspections/`.
+A feature may use `api/`, `components/`, `hooks/` the shared parts of `inspections/`, and `review/` may use
+the labels of `analysis/`.
 
 ## Approved target
 
@@ -56,7 +69,7 @@ Rules that keep the parts independent:
 
 1. The frontend talks only to the backend.
 2. Only the backend accesses PostgreSQL and image storage.
-3. The inference service reports defects. The backend decides pass or fail.
+3. The inference service reports defects. A person decides pass or fail.
 4. Image files are never stored inside PostgreSQL.
 5. If no model is available, the inspection fails with a clear reason. Results are never invented.
 
@@ -68,7 +81,7 @@ Rules that keep the parts independent:
 | 3 | Inspection backend: database, uploads and image storage |
 | 4 | Inspection interface: dashboard, list, creation and detail pages |
 | 5 | Steel defect model: dataset checks, training and evaluation. **Pipeline done, GPU training open** |
-| 6 | Inference service, backend integration, defect overlay and review |
+| 6 | Inference service, backend integration, defect overlay and review. **Trained model open** |
 | 7 | Hardening: login, roles, audit trail, Docker and monitoring |
 | 8 | Weld and casting models |
 | 9 | Advanced radiographic inspection |

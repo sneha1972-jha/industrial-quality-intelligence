@@ -76,7 +76,9 @@ def engine(database_url: SecretStr) -> Iterator[Engine]:
     engine = create_database_engine(database_url)
     yield engine
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE images, inspections"))
+        connection.execute(
+            text("TRUNCATE review_findings, reviews, detections, analyses, images, inspections")
+        )
     engine.dispose()
 
 

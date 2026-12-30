@@ -6,6 +6,8 @@ import {
   type InspectionPage,
   isInspection,
   isInspectionPage,
+  REVIEW_STATUSES,
+  type ReviewStatus,
   STAGES,
   type Stage,
   type Status,
@@ -19,6 +21,7 @@ export interface InspectionFilters {
   imaging_method?: ImagingMethod
   stage?: Stage
   status?: Status
+  review_status?: ReviewStatus
   /** The backend finds exact matches only. */
   batch_reference?: string
 }
@@ -47,10 +50,16 @@ export function imageContentUrl(imageId: string): string {
   return `${apiBaseUrl}/api/v1/images/${encodeURIComponent(imageId)}/content`
 }
 
+/** The filter for completed analyses that still need a person. */
+export const AWAITING_REVIEW = { status: 'completed', review_status: 'not_reviewed' } as const
+
 export interface InspectionCounts {
   target: Record<Target, number>
   stage: Record<Stage, number>
   status: Record<Status, number>
+  review_status: Record<ReviewStatus, number>
+  /** Completed analyses that no person has decided about yet. */
+  awaiting_review: number
 }
 
 /**
@@ -59,7 +68,7 @@ export interface InspectionCounts {
  */
 export async function fetchInspectionCounts(signal: AbortSignal): Promise<InspectionCounts> {
   async function countEach<T extends string>(
-    filter: keyof InspectionCounts,
+    filter: Exclude<keyof InspectionCounts, 'awaiting_review'>,
     values: readonly T[],
   ): Promise<Record<T, number>> {
     const counts = await Promise.all(
@@ -71,12 +80,14 @@ export async function fetchInspectionCounts(signal: AbortSignal): Promise<Inspec
     return Object.fromEntries(counts) as Record<T, number>
   }
 
-  const [target, stage, status] = await Promise.all([
+  const [target, stage, status, review_status, awaiting] = await Promise.all([
     countEach('target', TARGETS),
     countEach('stage', STAGES),
     countEach('status', STATUSES),
+    countEach('review_status', REVIEW_STATUSES),
+    fetchInspections({ ...AWAITING_REVIEW, limit: 1, offset: 0 }, signal),
   ])
-  return { target, stage, status }
+  return { target, stage, status, review_status, awaiting_review: awaiting.total }
 }
 
 export interface NewInspection {

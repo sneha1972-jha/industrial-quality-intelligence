@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AnyHttpUrl, SecretStr, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     database_url: SecretStr
     image_storage_dir: Path = Path("data/images")
+    inference_url: str = "http://127.0.0.1:8100"
+    # A processor needs several seconds for one image, and longer if the computer is busy.
+    inference_timeout_seconds: float = Field(default=120, ge=1, le=600)
 
     @field_validator("cors_origins")
     @classmethod
@@ -68,6 +71,17 @@ class Settings(BaseSettings):
         if not url.database:
             raise ValueError("must include a database name")
         return value
+
+    @field_validator("inference_url")
+    @classmethod
+    def check_inference_url(cls, value: str) -> str:
+        """Images must not leave this computer, and the service has no login."""
+        url = AnyHttpUrl(value)
+        if url.scheme != "http" or url.host not in {"localhost", "127.0.0.1"}:
+            raise ValueError("must look like http://127.0.0.1:8100, on this computer")
+        if url.username or url.password or url.query or url.path != "/":
+            raise ValueError("must contain only the host name and port")
+        return str(url).rstrip("/")
 
     @field_validator("image_storage_dir")
     @classmethod

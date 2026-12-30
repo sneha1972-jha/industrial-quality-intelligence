@@ -21,18 +21,18 @@ export function AppShell() {
   }, [pathname])
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <a
         href="#main"
-        className="sr-only rounded bg-white px-4 py-2 font-medium text-slate-900 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
+        className="sr-only rounded bg-surface px-4 py-2 font-medium text-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
       >
         Skip to content
       </a>
-      <header className="bg-slate-900 text-white">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 px-6">
           <div className="flex flex-wrap items-baseline gap-x-4 py-4">
-            <span className="text-lg font-semibold">IQIP</span>
-            <span className="text-sm text-slate-300">Industrial Quality Intelligence Platform</span>
+            <span className="border-l-4 border-accent pl-2 text-lg font-semibold">IQIP</span>
+            <span className="text-sm text-muted">Industrial Quality Intelligence Platform</span>
           </div>
           <nav aria-label="Main" className="flex gap-1">
             {NAVIGATION.map(({ to, label, end }) => (
@@ -40,7 +40,7 @@ export function AppShell() {
                 key={to}
                 to={to}
                 end={end}
-                className="border-b-2 border-transparent px-3 py-4 text-sm font-medium text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white aria-[current=page]:border-sky-400 aria-[current=page]:text-white"
+                className="border-b-2 border-transparent px-3 py-4 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
               >
                 {label}
               </NavLink>

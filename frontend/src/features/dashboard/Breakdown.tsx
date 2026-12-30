@@ -28,9 +28,9 @@ export function Breakdown<T extends string>({ title, filter, labels, counts }: B
               </Link>
               <span className="font-medium tabular-nums">{formatCount(counts[value])}</span>
             </div>
-            <div aria-hidden="true" className="mt-1.5 h-1.5 rounded bg-slate-200">
+            <div aria-hidden="true" className="mt-1.5 h-1.5 rounded bg-raised">
               <div
-                className="h-full rounded bg-sky-800"
+                className="h-full rounded bg-accent"
                 style={{ width: `${total === 0 ? 0 : (counts[value] / total) * 100}%` }}
               />
             </div>

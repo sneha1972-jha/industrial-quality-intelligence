@@ -2,10 +2,11 @@
 
 AI-Powered Industrial Quality Inspection and Defect Detection Platform.
 
-**Current status: Phase 5, steel defect model.** Inspectors can record inspections with an image, find
-them again and see an overview. The training pipeline for the steel defect model is ready, but **the
-model has not been trained yet**, and the application does not use it. Every inspection therefore
-stays "Pending". Login is not implemented yet.
+**Current status: Phase 6, AI analysis and human review.** Inspectors can record inspections with an
+image, start an analysis of steel surfaces, see possible defects on the image and record their own
+decision. **No trained model is connected yet.** Until then, the inference service can invent clearly
+labelled mock results to test the software. They say nothing about a real part. Login is not
+implemented yet.
 
 IQIP is planned to cover steel surfaces, welds, metal castings and advanced radiographic inspection.
 
@@ -18,6 +19,8 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 | [Decision 0002](docs/decisions/0002-inspection-storage.md) | Inspection data, image storage and security |
 | [Decision 0003](docs/decisions/0003-inspection-interface.md) | Inspection interface |
 | [Decision 0004](docs/decisions/0004-steel-defect-model.md) | Steel defect model |
+| [Decision 0005](docs/decisions/0005-inference-and-review.md) | AI analysis and human review |
+| [Inference service](inference/README.md) | Mock mode, settings, connecting the trained model |
 | [Steel defect model](ml/README.md) | Dataset, training in Google Colab, evaluation, model package |
 
 ## Project structure
@@ -25,8 +28,9 @@ IQIP is planned to cover steel surfaces, welds, metal castings and advanced radi
 ```text
 backend/            FastAPI application, database migrations and tests
 frontend/           React application and tests
+inference/          Separate service that runs the model
 ml/                 Steel defect model: data audit, training and evaluation
-data/               Uploaded images, created when needed and ignored by Git
+data/               Uploaded images and model packages, ignored by Git
 docs/               Guides, architecture and decision records
 .github/workflows/  Automated checks (CI)
 .env.example        Configuration template
@@ -65,7 +69,20 @@ cd frontend
 npm ci
 ```
 
-### 3. Configuration
+### 3. Inference service
+
+Needed only to analyse images. It has its own environment, because PyTorch is large:
+
+```powershell
+cd inference
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.14.0+cpu" "torchvision==0.29.0+cpu" -e ../ml -e ".[dev]"
+Copy-Item .env.example .env
+```
+
+This starts in mock mode. See [how to connect the trained model](inference/README.md#connect-the-trained-model).
+
+### 4. Configuration
 
 Create the database role and both databases once, as described in the
 [database guide](docs/database.md). Then run this in the repository root:
@@ -82,6 +99,8 @@ Special characters in it must be URL-encoded, for example `%40` for `@` and `%25
 | `IQIP_DATABASE_URL` | Yes | Development database. Must be on this computer and must not use `postgres`. |
 | `IQIP_TEST_DATABASE_URL` | For tests | Test database, **erased by the tests**. Its name must end in `_test`. |
 | `IQIP_IMAGE_STORAGE_DIR` | No | Image folder, by default `data/images` |
+| `IQIP_INFERENCE_URL` | No | Inference service on this computer, by default `http://127.0.0.1:8100` |
+| `IQIP_INFERENCE_TIMEOUT_SECONDS` | No | Longest time for one image, by default 120 |
 | `IQIP_CORS_ORIGINS` | No | Websites that may use the API, by default `["http://localhost:5173"]` |
 | `IQIP_ENVIRONMENT` | No | `development`, `test` or `production` |
 | `IQIP_LOG_LEVEL` | No | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` |
@@ -89,7 +108,7 @@ Special characters in it must be URL-encoded, for example `%40` for `@` and `%25
 
 Never commit `.env`. Restart both servers after changing it.
 
-### 4. Database tables
+### 5. Database tables
 
 Create or update the tables. The application never does this by itself:
 
@@ -100,7 +119,7 @@ cd backend
 
 ## Run
 
-PostgreSQL must be running. Use two terminals, both starting in the repository root.
+PostgreSQL must be running. Use three terminals, all starting in the repository root.
 
 Terminal 1, backend:
 
@@ -116,11 +135,21 @@ cd frontend
 npm run dev
 ```
 
+Terminal 3, inference service:
+
+```powershell
+cd inference
+.\.venv\Scripts\python.exe -m iqip_inference
+```
+
+Without it, everything except the AI analysis works.
+
 | Address | Purpose |
 | --- | --- |
 | http://localhost:5173 | Web application |
 | http://localhost:8000/health | Is the backend running? |
 | http://localhost:8000/health/ready | Is the database reachable? |
+| http://localhost:8000/health/inference | Is a model ready, and which one? |
 | http://localhost:8000/docs | Interactive API documentation |
 
 Press `Ctrl+C` in a terminal to stop its server.
@@ -132,8 +161,9 @@ Press `Ctrl+C` in a terminal to stop its server.
 
 Open http://localhost:5173.
 
-**Dashboard.** Shows the total number of inspections, how many have each status, target and stage,
-the five newest inspections, and whether the backend and database are ready. Select a value, such as
+**Dashboard.** Shows how many inspections are pending, processing, completed, failed or awaiting
+review, the human decisions, the five newest inspections, and whether the backend, database and AI
+service are ready. Select a value, such as
 **Weld**, to open the matching list.
 
 **Create an inspection.**
@@ -147,9 +177,22 @@ the five newest inspections, and whether the backend and database are ready. Sel
 Inspections cannot be changed or deleted. If the connection breaks during an upload, check the list
 before you submit again, because the inspection may already have been saved.
 
-**Find an inspection.** Select **Inspections**, then filter by target, imaging method, stage or
-status. The batch reference search finds only complete, exact references. Select an inspection ID to
+**Find an inspection.** Select **Inspections**, then filter by target, imaging method, stage,
+status or human review. The batch reference search finds only complete, exact references. Select an inspection ID to
 see all details and the original image.
+
+**Analyse an image.** Open an inspection of a steel surface and select **Start analysis**. The page
+updates by itself. Numbered boxes show possible defects. Select one, on the image or in the list, to see
+it enlarged. The page also shows the exact model, its version and its SHA-256.
+
+- Welds, castings and radiographic images are never sent to the model.
+- Scores only sort the findings. They are not probabilities.
+- No findings does not prove that the steel is free of defects.
+- An orange note marks every mock or smoke test result.
+
+**Review an inspection.** Accept, reject or flag each finding, choose the overall decision, enter your
+name and select **Save review**. Only a person decides about a part. Every review stays in the history.
+Inspections without AI support can be reviewed too.
 
 ### How the frontend uses the API
 
@@ -158,10 +201,10 @@ The frontend reads the backend address from `VITE_API_BASE_URL` and calls only t
 
 | Screen | Requests |
 | --- | --- |
-| Dashboard | `GET /health`, `GET /health/ready`, `GET /api/v1/inspections` |
+| Dashboard | `GET /health`, `GET /health/ready`, `GET /health/inference`, `GET /api/v1/inspections` |
 | Inspections | `GET /api/v1/inspections` with filters, `limit` and `offset` |
 | New inspection | `POST /api/v1/inspections` |
-| Inspection page | `GET /api/v1/inspections/{id}`, `GET /api/v1/images/{id}/content` |
+| Inspection page | `GET /api/v1/inspections/{id}`, `GET /api/v1/images/{id}/content`, `GET` and `POST .../analyses`, `GET` and `POST .../reviews` |
 
 The backend must allow the address of the frontend in `IQIP_CORS_ORIGINS`.
 
@@ -199,6 +242,9 @@ address when building for deployment. `npm run dev` uses `http://localhost:8000`
 
 To fix formatting automatically, run `npm run format`.
 
+Inference service, from `inference/`: the same five commands as for the backend. Machine learning code:
+see the [training guide](ml/README.md).
+
 ## Update backend dependencies
 
 1. Change the version in `backend/pyproject.toml`.
@@ -219,6 +265,9 @@ To fix formatting automatically, run `npm run format`.
 - **`database_unavailable`:** check that the PostgreSQL service is running and that the password in
   `.env` is correct. In PowerShell as administrator: `Start-Service postgresql-x64-17`.
 - **`internal_error` after an update:** apply new migrations with `alembic upgrade head`.
+- **"AI service unavailable":** start the inference service (terminal 3).
+- **"No AI model":** open http://127.0.0.1:8100/health, which explains the reason.
+- **An analysis stays "Processing" after a crash:** wait three minutes, then select **Start again**.
 - **Port 5173 or 8000 is in use:** stop the other program, or use other ports. The frontend does not
   switch ports by itself, because the backend only accepts requests from the configured address.
   For example, start the backend with

@@ -38,12 +38,14 @@ it('shows all facts and the original image', async () => {
   )
 })
 
-it('offers no way to edit, delete or analyse an inspection', async () => {
+it('offers no way to edit or delete, and no analysis of a weld', async () => {
   startFakeBackend([inspection])
   renderApp(`/inspections/${inspection.id}`)
   await screen.findByRole('heading', { name: 'Details' })
 
-  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  // The only possible action is a human review.
+  await screen.findByText(/The AI model only knows photographs of steel surfaces/)
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Save review'])
 })
 
 it('keeps the facts visible when the image is unavailable, and can load it again', async () => {

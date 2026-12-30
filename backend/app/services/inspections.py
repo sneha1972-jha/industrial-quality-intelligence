@@ -15,6 +15,7 @@ from app.core.inspection_types import (
     InspectionStage,
     InspectionStatus,
     InspectionTarget,
+    ReviewStatus,
 )
 from app.db.models import Image, Inspection
 from app.integrations.image_storage import LocalImageStorage
@@ -41,6 +42,7 @@ class InspectionFilters:
     imaging_method: ImagingMethod | None = None
     stage: InspectionStage | None = None
     status: InspectionStatus | None = None
+    review_status: ReviewStatus | None = None
     batch_reference: str | None = None
 
     def conditions(self) -> list[ColumnElement[bool]]:
@@ -49,6 +51,7 @@ class InspectionFilters:
             (Inspection.imaging_method, self.imaging_method),
             (Inspection.stage, self.stage),
             (Inspection.status, self.status),
+            (Inspection.review_status, self.review_status),
             (Inspection.batch_reference, self.batch_reference),
         ]
         return [column == value for column, value in wanted if value is not None]
@@ -139,8 +142,22 @@ def list_inspections(
 def get_inspection(session: Session, inspection_id: UUID) -> Inspection:
     inspection = session.get(Inspection, inspection_id)
     if inspection is None:
-        raise ApiError(404, "inspection_not_found", "The inspection does not exist")
+        raise inspection_not_found()
     return inspection
+
+
+def lock_inspection(session: Session, inspection_id: UUID) -> Inspection:
+    """Read an inspection and make other changes to it wait until this one is committed."""
+    inspection = session.get(
+        Inspection, inspection_id, with_for_update=True, populate_existing=True
+    )
+    if inspection is None:
+        raise inspection_not_found()
+    return inspection
+
+
+def inspection_not_found() -> ApiError:
+    return ApiError(404, "inspection_not_found", "The inspection does not exist")
 
 
 def get_image(session: Session, image_id: UUID) -> Image:

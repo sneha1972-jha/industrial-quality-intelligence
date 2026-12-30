@@ -1,6 +1,8 @@
 import { vi } from 'vitest'
 
+import type { AnalysisList, Detection, SucceededAnalysis } from '../api/analyses'
 import type { Inspection } from '../api/inspectionTypes'
+import type { Review } from '../api/reviews'
 
 /** One example record. It only exists in tests. */
 export function makeInspection(number: number, changes: Partial<Inspection> = {}): Inspection {
@@ -12,6 +14,7 @@ export function makeInspection(number: number, changes: Partial<Inspection> = {}
     stage: 'final',
     batch_reference: `HEAT-${number}`,
     status: 'pending',
+    review_status: 'not_reviewed',
     created_at: '2026-12-27T10:00:00Z',
     updated_at: '2026-12-27T10:00:00Z',
     images: [
@@ -30,10 +33,61 @@ export function makeInspection(number: number, changes: Partial<Inspection> = {}
   }
 }
 
+export function makeDetection(position: number, changes: Partial<Detection> = {}): Detection {
+  return {
+    id: `detection-${position}`,
+    position,
+    class_id: 3,
+    class_name: '2_hanfeng',
+    class_label: 'Weld line',
+    confidence: 0.9 - position / 100,
+    x1: 120,
+    y1: 80,
+    x2: 360,
+    y2: 480,
+    ...changes,
+  }
+}
+
+/** An invented result for the first image of an inspection. */
+export function makeAnalysis(
+  inspection: Inspection,
+  changes: Partial<SucceededAnalysis> = {},
+): SucceededAnalysis {
+  return {
+    id: 'analysis-1',
+    image_id: inspection.images[0]?.id ?? '',
+    status: 'succeeded',
+    created_at: '2026-12-28T10:00:00Z',
+    finished_at: '2026-12-28T10:00:05Z',
+    model_kind: 'mock',
+    model_name: 'mock-no-real-model',
+    model_version: '0.0.0-mock',
+    model_sha256: '0'.repeat(64),
+    schema_version: '1.0',
+    confidence_threshold: 0.5,
+    image_width: 1200,
+    image_height: 800,
+    detections: [
+      makeDetection(1),
+      makeDetection(2, {
+        class_id: 8,
+        class_name: '7_yiwu',
+        class_label: 'Inclusion',
+        x1: 900,
+        x2: 1200,
+        y1: 0,
+        y2: 200,
+      }),
+    ],
+    ...changes,
+  }
+}
+
 export const apiError = (status: number, code: string, detail: string, errors?: unknown) =>
   Response.json({ detail, code, errors }, { status })
 
-type Responder = (url: URL) => Response | Promise<Response>
+type Responder = (url: URL, init?: RequestInit) => Response | Promise<Response>
 
 /**
  * Replaces the network with a small copy of the documented API (docs/api.md).
@@ -42,15 +96,35 @@ type Responder = (url: URL) => Response | Promise<Response>
 export function startFakeBackend(inspections: Inspection[] = []) {
   const overrides = new Map<string, Responder>()
 
-  function respond(url: URL): Response | Promise<Response> {
+  const analyses = new Map<string, AnalysisList>()
+  const reviews = new Map<string, Review[]>()
+
+  function respond(url: URL, init?: RequestInit): Response | Promise<Response> {
     const override = overrides.get(url.pathname)
-    if (override) return override(url)
+    if (override) return override(url, init)
 
     if (url.pathname === '/health') {
       return Response.json({ status: 'ok', service: 'IQIP API', version: '0.1.0' })
     }
     if (url.pathname === '/health/ready') {
       return Response.json({ status: 'ready', database: 'ok' })
+    }
+    if (url.pathname === '/health/inference') {
+      return Response.json({
+        status: 'ready',
+        model_kind: 'mock',
+        model_name: 'mock-no-real-model',
+        model_version: '0.0.0-mock',
+      })
+    }
+    const [, owner = '', part] = /^\/api\/v1\/inspections\/(.+)\/(.+)$/.exec(url.pathname) ?? []
+    if (part === 'analyses') {
+      const target = inspections.find(({ id }) => id === owner)?.target
+      const supported = target === 'steel_surface'
+      return Response.json(analyses.get(owner) ?? { supported, can_start: supported, items: [] })
+    }
+    if (part === 'reviews') {
+      return Response.json({ items: reviews.get(owner) ?? [] })
     }
     if (url.pathname === '/api/v1/inspections') {
       const { limit, offset, ...filters } = Object.fromEntries(url.searchParams)
@@ -74,13 +148,20 @@ export function startFakeBackend(inspections: Inspection[] = []) {
       : apiError(404, 'inspection_not_found', 'The inspection does not exist')
   }
 
-  const fetchMock = vi.fn<typeof fetch>(async (input) => respond(new URL(String(input))))
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) =>
+    respond(new URL(String(input)), init),
+  )
   vi.stubGlobal('fetch', fetchMock)
   const requests = (path: string) =>
     fetchMock.mock.calls
       .map(([input]) => new URL(String(input)))
       .filter((url) => url.pathname === path)
-  return { inspections, overrides, requests }
+  /** The bodies of all POST requests to a path. */
+  const sent = (path: string) =>
+    fetchMock.mock.calls
+      .filter(([input, init]) => init?.method === 'POST' && String(input).endsWith(path))
+      .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>)
+  return { inspections, overrides, analyses, reviews, requests, sent }
 }
 
 /** Stands in for XMLHttpRequest, so that tests decide how an upload proceeds. */

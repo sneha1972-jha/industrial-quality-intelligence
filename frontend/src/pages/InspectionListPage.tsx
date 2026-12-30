@@ -91,7 +91,7 @@ function Results({ filters, page, onOpenPage }: ResultsProps) {
       aria-busy={query.isPlaceholderData}
       className={query.isPlaceholderData ? 'opacity-60' : undefined}
     >
-      <p role="status" className="mb-2 text-sm text-slate-600">
+      <p role="status" className="mb-2 text-sm text-muted">
         {query.isPlaceholderData
           ? 'Updating…'
           : `${formatCount(total)} ${total === 1 ? 'inspection' : 'inspections'} found`}

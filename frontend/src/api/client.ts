@@ -69,6 +69,21 @@ export function readResponse<T>(
   return body
 }
 
+/** Send data to the backend and check the answer. */
+export async function postJson<T>(
+  path: string,
+  body: unknown,
+  isExpected: (value: unknown) => value is T,
+): Promise<T> {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  })
+  return readResponse(response.status, await response.text(), isExpected)
+}
+
 interface GetOptions {
   signal: AbortSignal
   timeoutMs?: number

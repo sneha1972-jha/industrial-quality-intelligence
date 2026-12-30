@@ -31,7 +31,7 @@ export function ChoiceField<T extends string>({
         {options.map((option, index) => (
           <label
             key={option}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-slate-400 bg-white px-3 py-2 text-sm hover:bg-slate-50 has-checked:border-sky-800 has-checked:bg-sky-50 has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sky-700 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line-strong bg-surface px-3 py-2 text-sm hover:bg-raised has-checked:border-accent has-checked:bg-accent/10 has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-disabled:cursor-not-allowed has-disabled:opacity-60"
           >
             <input
               type="radio"
@@ -40,7 +40,7 @@ export function ChoiceField<T extends string>({
               ref={index === 0 ? firstOptionRef : undefined}
               checked={value === option}
               onChange={() => onChange(option)}
-              className="size-4 accent-sky-800 outline-none"
+              className="size-4 accent-accent outline-none"
             />
             {labels[option]}
           </label>

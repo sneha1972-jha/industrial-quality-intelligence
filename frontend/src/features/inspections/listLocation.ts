@@ -1,5 +1,12 @@
 import type { InspectionFilters } from '../../api/inspections'
-import { IMAGING_METHODS, isOneOf, STAGES, STATUSES, TARGETS } from '../../api/inspectionTypes'
+import {
+  IMAGING_METHODS,
+  isOneOf,
+  REVIEW_STATUSES,
+  STAGES,
+  STATUSES,
+  TARGETS,
+} from '../../api/inspectionTypes'
 import { checkBatchReference } from './batchReference'
 
 export const PAGE_SIZE = 20
@@ -21,12 +28,14 @@ export function readListLocation(params: URLSearchParams): ListLocation {
   const imagingMethod = params.get('imaging_method')
   const stage = params.get('stage')
   const status = params.get('status')
+  const reviewStatus = params.get('review_status')
   const batchReference = params.get('batch_reference')?.trim()
 
   if (isOneOf(TARGETS, target)) filters.target = target
   if (isOneOf(IMAGING_METHODS, imagingMethod)) filters.imaging_method = imagingMethod
   if (isOneOf(STAGES, stage)) filters.stage = stage
   if (isOneOf(STATUSES, status)) filters.status = status
+  if (isOneOf(REVIEW_STATUSES, reviewStatus)) filters.review_status = reviewStatus
   if (batchReference && checkBatchReference(batchReference) === null) {
     filters.batch_reference = batchReference
   }

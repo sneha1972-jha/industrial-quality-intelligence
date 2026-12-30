@@ -180,3 +180,18 @@ it('does not repeat a request that the backend refused', async () => {
   expect(within(alert).getByText('This host is not allowed')).toBeInTheDocument()
   expect(backend.requests(LIST)).toHaveLength(1)
 })
+
+it('filters by the decision of a person', async () => {
+  const backend = startFakeBackend([
+    makeInspection(1, { status: 'completed' }),
+    makeInspection(2, { status: 'completed', review_status: 'needs_follow_up' }),
+  ])
+  renderApp('/inspections')
+  await screen.findByText('2 inspections found')
+
+  select('Human review', 'needs_follow_up')
+
+  expect(await screen.findByText('1 inspection found')).toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /0002aaaa/ })).toHaveTextContent('Needs follow-up')
+  expect(backend.requests(LIST).at(-1)?.searchParams.get('review_status')).toBe('needs_follow_up')
+})
